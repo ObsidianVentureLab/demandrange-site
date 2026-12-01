@@ -15,9 +15,9 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 10611,Grain milling,10.61/1,10.61/1,Grain milling,same code,151
 10612,Manufacture of breakfast cereals and cereals-based food,10.61/2,10.61/2,Manufacture of breakfast cereals and cereals-based foods,same code,306
 10620,Manufacture of starches and starch products,10.62,10.62,Manufacture of starches and starch products,same code,35
-10710,Manufacture of bread; manufacture of fresh pastry goods and cakes,10.71,10.71,Manufacture of bread; manufacture of fresh pastry goods and cakes,same code,5323
-10720,Manufacture of rusks and biscuits; manufacture of preserved pastry goods and cakes,10.72,10.72,"Manufacture of rusks, biscuits, preserved pastries and cakes",same code,875
-10730,"Manufacture of macaroni, noodles, couscous and similar farinaceous products",10.73,10.73,Manufacture of farinaceous products,same code,78
+10710,Manufacture of bread; manufacture of fresh pastry goods and cakes,10.71,10.71/1; 10.71/2,Manufacture of non-gluten-free bread; manufacture of fresh pastry goods and cakes; Manufacture of gluten-free bread; manufacture of gluten-free fresh pastry goods and cakes,split,5323
+10720,Manufacture of rusks and biscuits; manufacture of preserved pastry goods and cakes,10.72,10.72/1; 10.72/2,"Manufacture of non-gluten-free rusks, biscuits, preserved pastries and cakes; Manufacture of gluten-free rusks, biscuits, preserved pastries and cakes",split,875
+10730,"Manufacture of macaroni, noodles, couscous and similar farinaceous products",10.73,10.73/1; 10.73/2,Manufacture of non-gluten-free farinaceous products; Manufacture of gluten-free farinaceous products,split,78
 10810,Manufacture of sugar,10.81,10.81,Manufacture of sugar,same code,27
 10821,Manufacture of cocoa and chocolate confectionery,10.82/1,10.82/1,"Manufacture of cocoa, and chocolate confectionery",same code,846
 10822,Manufacture of sugar confectionery,10.82/2,10.82/2,Manufacture of sugar confectionery,same code,492
@@ -26,7 +26,7 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 10840,Manufacture of condiments and seasonings,10.84,10.84,Manufacture of condiments and seasonings,same code,1000
 10850,Manufacture of prepared meals and dishes,10.85,10.85,Manufacture of prepared meals and dishes,same code,1185
 10860,Manufacture of homogenized food preparations and dietetic food,10.86,10.61; 10.62; 10.71; 10.72; 10.73; 10.86,"Manufacture of grain mill products; Manufacture of starches and starch products; Manufacture of bread; manufacture of fresh pastry goods and cakes; Manufacture of rusks, biscuits, preserved pastries and cakes; Manufacture of farinaceous products; Manufacture of homogenised food preparations and dietetic food",split,566
-10890,Manufacture of other food products n.e.c.,10.89,10.89; 11.07,Manufacture of other food products n.e.c.; Manufacture of soft drinks and bottled waters,split,6416
+10890,Manufacture of other food products n.e.c.,10.89,10.89/1; 10.89/9; 11.07,Manufacture of meat substitutes; Manufacture of other food products n.e.c. excluding meat substitutes; Manufacture of soft drinks and bottled waters,split,6416
 10910,Manufacture of prepared feeds for farm animals,10.91,10.91,Manufacture of prepared feeds for farm animals,same code,386
 10920,Manufacture of prepared pet foods,10.92,10.92,Manufacture of prepared pet foods,same code,767
 11010,"Distilling, rectifying and blending of spirits",11.01,11.01,"Distilling, rectifying and blending of spirits",same code,1989
@@ -38,25 +38,25 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 11070,Manufacture of soft drinks; production of mineral waters and other bottled waters,11.07,11.07,Manufacture of soft drinks and bottled waters,same code,1789
 12000,Manufacture of tobacco products,12.00,12.00,Manufacture of tobacco products,same code,110
 13100,Preparation and spinning of textile fibres,13.10,13.10,Preparation and spinning of textile fibres,same code,275
-13200,Weaving of textiles,13.20,13.20; 13.96; 23.99,Weaving of textiles; Manufacture of other technical and industrial textiles; Manufacture of other non-metallic mineral products n.e.c.,split,372
+13200,Weaving of textiles,13.20,13.20; 13.96/9; 23.99,Weaving of textiles; Manufacture of other technical and industrial textiles n.e.c.; Manufacture of other non-metallic mineral products n.e.c.,split,372
 13300,Finishing of textiles,13.30,13.30,Finishing of textiles,same code,1149
 13910,Manufacture of knitted and crocheted fabrics,13.91,13.91,Manufacture of knitted and crocheted fabrics,same code,353
-13921,Manufacture of soft furnishings,13.92/1,13.92/1; 13.96,Manufacture of soft furnishings; Manufacture of other technical and industrial textiles,split,1504
-13922,"Manufacture of canvas goods, sacks, etc.",13.92/2,13.96; 13.92/2,"Manufacture of other technical and industrial textiles; Manufacture of sacks, flags, banners etc.",split,178
+13921,Manufacture of soft furnishings,13.92/1,13.92/1; 13.96/1,Manufacture of soft furnishings; Manufacture of other made-up technical textile goods,split,1504
+13922,"Manufacture of canvas goods, sacks, etc.",13.92/2,13.92/2; 13.96/1,"Manufacture of sacks, flags, banners etc.; Manufacture of other made-up technical textile goods",split,178
 13923,Manufacture of household textiles,13.92/3,13.92/9,Manufacture of household textiles and made-up furnishing articles n.e.c,moved or merged,755
 13931,Manufacture of woven or tufted carpets and rugs,13.93/1,13.93/1,Manufacture of woven or tufted carpets and rugs,same code,139
 13939,Manufacture of other carpets and rugs,13.93/9,13.93/9,Manufacture of carpets and rugs (other than woven or tufted) n.e.c.,same code,141
 13940,"Manufacture of cordage, rope, twine and netting",13.94,13.94,"Manufacture of cordage, rope, twine and netting",same code,88
 13950,"Manufacture of non-wovens and articles made from non-wovens, except apparel",13.95,13.95,Manufacture of non-wovens and non-woven articles,same code,164
-13960,Manufacture of other technical and industrial textiles,13.96,13.96,Manufacture of other technical and industrial textiles,same code,420
+13960,Manufacture of other technical and industrial textiles,13.96,13.96/9,Manufacture of other technical and industrial textiles n.e.c.,moved or merged,420
 13990,Manufacture of other textiles n.e.c.,13.99,13.99,Manufacture of other textiles n.e.c.,same code,1565
 14110,Manufacture of leather clothes,14.11,14.24,Manufacture of leather clothes and fur apparel,moved or merged,523
 14120,Manufacture of workwear,14.12,14.23,Manufacture of workwear,moved or merged,641
-14131,Manufacture of other men's outerwear,14.13/1,14.21/1; 14.21/3; 14.10,"Manufacture of men's and boy's outerwear, other than leather clothes and workwear; Manufacture of babies' outerwear; Manufacture of knitted and crocheted apparel",split,1257
-14132,Manufacture of other women's outerwear,14.13/2,14.21/2; 14.21/3; 14.10,"Manufacture of women's and girl's outerwear, other than leather clothes and workwear; Manufacture of babies' outerwear; Manufacture of knitted and crocheted apparel",split,1961
-14141,Manufacture of men's underwear,14.14/1,14.10; 14.21/1; 14.22/1; 14.22/3,"Manufacture of knitted and crocheted apparel; Manufacture of men's and boy's outerwear, other than leather clothes and workwear; Manufacture of men's and boy's underwear; Manufacture of babies' underwear",split,150
-14142,Manufacture of women's underwear,14.14/2,14.10; 14.21/2; 14.22/2; 14.22/3,"Manufacture of knitted and crocheted apparel; Manufacture of women's and girl's outerwear, other than leather clothes and workwear; Manufacture of women's and girl's underwear; Manufacture of babies' underwear",split,370
-14190,Manufacture of other wearing apparel and accessories n.e.c.,14.19,14.21; 14.22; 14.29; 14.10,Manufacture of outerwear; Manufacture of underwear; Manufacture of other wearing apparel and accessories n.e.c.; Manufacture of knitted and crocheted apparel,split,5604
+14131,Manufacture of other men's outerwear,14.13/1,14.10; 14.21/1,"Manufacture of knitted and crocheted apparel; Manufacture of men's and boys' outerwear, other than leather clothes and workwear",split,1257
+14132,Manufacture of other women's outerwear,14.13/2,14.10; 14.21/2,"Manufacture of knitted and crocheted apparel; Manufacture of women's and girls' outerwear, other than leather clothes and workwear",split,1961
+14141,Manufacture of men's underwear,14.14/1,14.10; 14.21/1; 14.22/1,"Manufacture of knitted and crocheted apparel; Manufacture of men's and boys' outerwear, other than leather clothes and workwear; Manufacture of men's and boys' underwear",split,150
+14142,Manufacture of women's underwear,14.14/2,14.10; 14.21/2; 14.22/2,"Manufacture of knitted and crocheted apparel; Manufacture of women's and girls' outerwear, other than leather clothes and workwear; Manufacture of women's and girls' underwear",split,370
+14190,Manufacture of other wearing apparel and accessories n.e.c.,14.19,14.10; 14.21/3; 14.22/1; 14.22/2; 14.22/3; 14.29,Manufacture of knitted and crocheted apparel; Manufacture of babies' outerwear; Manufacture of men's and boys' underwear; Manufacture of women's and girls' underwear; Manufacture of babies' underwear; Manufacture of other wearing apparel and accessories n.e.c.,split,5604
 14200,Manufacture of articles of fur,14.20,14.24,Manufacture of leather clothes and fur apparel,moved or merged,31
 14310,Manufacture of knitted and crocheted hosiery,14.31,14.10,Manufacture of knitted and crocheted apparel,moved or merged,109
 14390,Manufacture of other knitted and crocheted apparel,14.39,14.10,Manufacture of knitted and crocheted apparel,moved or merged,326
@@ -66,7 +66,7 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 16100,Sawmilling and planing of wood,16.10,16.11; 16.12,Sawmilling and planing of wood; Processing and finishing of wood,split,709
 16210,Manufacture of veneer sheets and wood-based panels,16.21,16.21; 16.27,Manufacture of veneer sheets and wood-based panels; Finishing of wooden products,split,291
 16220,Manufacture of assembled parquet floors,16.22,16.22; 16.27,Manufacture of assembled parquet floors; Finishing of wooden products,split,92
-16230,Manufacture of other builders' carpentry and joinery,16.23,16.23; 16.25; 16.27,Manufacture of other builders' carpentry and joinery; Manufacture of doors and windows of wood; Finishing of wooden products,split,7968
+16230,Manufacture of other builders' carpentry and joinery,16.23,16.23/1; 16.23/2; 16.25; 16.27,Manufacture of wooden buildings and structures; Manufacture of individual wooden construction products; Manufacture of doors and windows of wood; Finishing of wooden products,split,7968
 16240,Manufacture of wooden containers,16.24,16.24; 16.27,Manufacture of wooden containers; Finishing of wooden products,split,404
 16290,"Manufacture of other products of wood; manufacture of articles of cork, straw and plaiting materials",16.29,15.20; 16.26; 16.27; 16.28,"Manufacture of footwear; Manufacture of solid fuels from vegetable biomass; Finishing of wooden products; Manufacture of other products of wood and articles of cork, straw and plaiting materials",split,2002
 17110,Manufacture of pulp,17.11,17.11,Manufacture of pulp,same code,35
@@ -129,13 +129,13 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 23490,Manufacture of other ceramic products n.e.c.,23.49,23.45,Manufacture of other ceramic products,moved or merged,188
 23510,Manufacture of cement,23.51,23.51,Manufacture of cement,same code,70
 23520,Manufacture of lime and plaster,23.52,23.52,Manufacture of lime and plaster,same code,26
-23610,Manufacture of concrete products for construction purposes,23.61,23.61,Manufacture of concrete products for construction purposes,same code,672
+23610,Manufacture of concrete products for construction purposes,23.61,23.61/1; 23.61/2,Manufacture of concrete buildings and structures; Manufacture of individual concrete construction products,split,672
 23620,Manufacture of plaster products for construction purposes,23.62,23.62,Manufacture of plaster products for construction purposes,same code,196
 23630,Manufacture of ready-mixed concrete,23.63,23.63,Manufacture of ready-mixed concrete,same code,397
 23640,Manufacture of mortars,23.64,23.64,Manufacture of mortars,same code,33
 23650,Manufacture of fibre cement,23.65,23.65,Manufacture of fibre cement,same code,25
-23690,"Manufacture of other articles of concrete, plaster and cement",23.69,23.66,"Manufacture of other articles of concrete, cement and plaster",moved or merged,257
-23700,"Cutting, shaping and finishing of stone",23.70,23.70,"Cutting, shaping and finishing of stone",same code,1275
+23690,"Manufacture of other articles of concrete, plaster and cement",23.69,23.66; 31.00,"Manufacture of other articles of concrete, cement and plaster; Manufacture of furniture",split,257
+23700,"Cutting, shaping and finishing of stone",23.70,23.70; 31.00,"Cutting, shaping and finishing of stone; Manufacture of furniture",split,1275
 23910,Production of abrasive products,23.91,23.91,Manufacture of abrasive products,same code,60
 23990,Manufacture of other non-metallic mineral products n.e.c.,23.99,23.99,Manufacture of other non-metallic mineral products n.e.c.,same code,354
 24100,Manufacture of basic iron and steel and of ferro-alloys,24.10,24.10,Manufacture of basic iron and steel and of ferro-alloys,same code,715
@@ -154,9 +154,9 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 24520,Casting of steel,24.52,24.52,Casting of steel,same code,171
 24530,Casting of light metals,24.53,24.53; 24.54,Casting of light metals; Casting of other non-ferrous metals,split,158
 24540,Casting of other non-ferrous metals,24.54,24.54,Casting of other non-ferrous metals,same code,211
-25110,Manufacture of metal structures and parts of structures,25.11,25.11,Manufacture of metal structures and parts of structures,same code,4906
+25110,Manufacture of metal structures and parts of structures,25.11,25.11/1; 25.11/2,Manufacture of metal buildings and structures; Manufacture of individual metal construction products,split,4906
 25120,Manufacture of doors and windows of metal,25.12,25.12,Manufacture of doors and windows of metal,same code,1649
-25210,Manufacture of central heating radiators and boilers,25.21,25.21; 28.21,"Manufacture of central heating radiators, steam generators and boilers; Manufacture of ovens, furnaces and permanent household heating equipment",split,202
+25210,Manufacture of central heating radiators and boilers,25.21,25.21; 28.21/9,"Manufacture of central heating radiators, steam generators and boilers; Manufacture of ovens, furnaces and permanent household heating equipment, excluding heat pumps",split,202
 25290,"Manufacture of other tanks, reservoirs and containers of metal",25.29,25.22,"Manufacture of other tanks, reservoirs and containers of metal",moved or merged,277
 25300,"Manufacture of steam generators, except central heating hot water boilers",25.30,25.21,"Manufacture of central heating radiators, steam generators and boilers",moved or merged,35
 25400,Manufacture of weapons and ammunition,25.40,25.30,Manufacture of weapons and ammunition,moved or merged,95
@@ -171,7 +171,7 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 25930,"Manufacture of wire products, chain and springs",25.93,25.93,"Manufacture of wire products, chain and springs",same code,327
 25940,Manufacture of fasteners and screw machine products,25.94,25.94,Manufacture of fasteners and screw machine products,same code,337
 25990,Manufacture of other fabricated metal products n.e.c.,25.99,25.99,Manufacture of other fabricated metal products n.e.c.,same code,8779
-26110,Manufacture of electronic components,26.11,26.11,Manufacture of electronic components,same code,1637
+26110,Manufacture of electronic components,26.11,26.11/1; 26.11/2; 26.11/9,"Manufacture of solar panels, photovoltaic cells and parts thereof; Manufacture of semiconductors and parts excluding photovoltaic cells; Manufacture of other electronic components n.e.c.",split,1637
 26120,Manufacture of loaded electronic boards,26.12,26.12,Manufacture of loaded electronic boards,same code,518
 26200,Manufacture of computers and peripheral equipment,26.20,26.20; 26.40,Manufacture of computers and peripheral equipment; Manufacture of consumer electronics,split,1081
 26301,Manufacture of telegraph and telephone apparatus and equipment,26.30/1,26.30/1; 26.51,"Manufacture of telephone apparatus and equipment; Manufacture of instruments and appliances for measuring, testing and navigation",split,191
@@ -186,9 +186,9 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 26701,Manufacture of optical precision instruments,26.70/1,26.70/1,Manufacture of optical precision instruments,same code,401
 26702,Manufacture of photographic and cinematographic equipment,26.70/2,26.70/2,Manufacture of photographic and cinematographic equipment,same code,168
 26800,Manufacture of magnetic and optical media,26.80,26.70/3,Manufacture of magnetic and optical media,moved or merged,40
-27110,"Manufacture of electric motors, generators and transformers",27.11,27.11; 29.11,"Manufacture of electric motors, generators and transformers; Manufacture of motor vehicle engines",split,567
-27120,Manufacture of electricity distribution and control apparatus,27.12,27.11; 27.12,"Manufacture of electric motors, generators and transformers; Manufacture of electricity distribution and control apparatus",split,791
-27200,Manufacture of batteries and accumulators,27.20,27.20,Manufacture of batteries and accumulators,same code,358
+27110,"Manufacture of electric motors, generators and transformers",27.11,27.11/1; 27.11/2; 27.11/3; 27.11/9; 29.11,"Manufacture of electric motors, except for motor vehicles; Manufacture of electric generators; Manufacture of electric transformers; Manufacture of electric motors, generators and transformers n.e.c.; Manufacture of motor vehicle engines",split,567
+27120,Manufacture of electricity distribution and control apparatus,27.12,27.11/2; 27.12; 27.90,Manufacture of electric generators; Manufacture of electricity distribution and control apparatus; Manufacture of other electrical equipment,split,791
+27200,Manufacture of batteries and accumulators,27.20,27.20/1; 27.20/2; 27.20/9,"Manufacture of batteries for hybrid and zero emission motor vehicles; Manufacture of batteries for stationary energy storage applications; Manufacture of other batteries, and accumulators",split,358
 27310,Manufacture of fibre optic cables,27.31,27.31,Manufacture of fibre optic cables,same code,84
 27320,Manufacture of other electronic and electric wires and cables,27.32,27.32,Manufacture of other electronic and electric wires and cables,same code,496
 27330,Manufacture of wiring devices,27.33,27.33,Manufacture of wiring devices,same code,115
@@ -196,13 +196,13 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 27510,Manufacture of electric domestic appliances,27.51,27.51,Manufacture of electric domestic appliances,same code,492
 27520,Manufacture of non-electric domestic appliances,27.52,27.52,Manufacture of non-electric domestic appliances,same code,143
 27900,Manufacture of other electrical equipment,27.90,27.11; 27.90; 29.31; 32.99,"Manufacture of electric motors, generators and transformers; Manufacture of other electrical equipment; Manufacture of electrical and electronic equipment for motor vehicles; Other manufacturing n.e.c.",split,2900
-28110,"Manufacture of engines and turbines, except aircraft, vehicle and cycle engines",28.11,28.11; 29.32; 30.91,"Manufacture of engines and turbines, except aircraft, vehicle and cycle engines; Manufacture of other parts and accessories for motor vehicles; Manufacture of motorcycles",split,390
+28110,"Manufacture of engines and turbines, except aircraft, vehicle and cycle engines",28.11,28.11/1; 28.11/9; 29.32; 30.91,"Manufacture of wind turbines; Manufacture of engines and turbines, except aircraft, vehicle and cycle engines n.e.c.; Manufacture of other parts and accessories for motor vehicles; Manufacture of motorcycles",split,390
 28120,Manufacture of fluid power equipment,28.12,28.12,Manufacture of fluid power equipment,same code,261
 28131,Manufacture of pumps,28.13/1,28.13/1,Manufacture of pumps,same code,453
 28132,Manufacture of compressors,28.13/2,28.13/2,Manufacture of compressors,same code,103
 28140,Manufacture of taps and valves,28.14,28.14,Manufacture of other taps and valves,same code,354
 28150,"Manufacture of bearings, gears, gearing and driving elements",28.15,28.15,"Manufacture of bearings, gears, gearing and driving elements",same code,329
-28210,"Manufacture of ovens, furnaces and furnace burners",28.21,28.21,"Manufacture of ovens, furnaces and permanent household heating equipment",same code,161
+28210,"Manufacture of ovens, furnaces and furnace burners",28.21,28.21/1; 28.21/9,"Manufacture of heat pumps; Manufacture of ovens, furnaces and permanent household heating equipment, excluding heat pumps",split,161
 28220,Manufacture of lifting and handling equipment,28.22,28.22,Manufacture of lifting and handling equipment,same code,877
 28230,Manufacture of office machinery and equipment (except computers and peripheral equipment),28.23,26.20; 28.23,"Manufacture of computers and peripheral equipment; Manufacture of office machinery and equipment, except computers and peripheral equipment",split,68
 28240,Manufacture of power-driven hand tools,28.24,28.24,Manufacture of power-driven hand tools,same code,76
@@ -220,8 +220,8 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 28940,"Manufacture of machinery for textile, apparel and leather production",28.94,28.94,"Manufacture of machinery for textile, apparel and leather production",same code,150
 28950,Manufacture of machinery for paper and paperboard production,28.95,28.95,Manufacture of machinery for paper and paperboard production,same code,80
 28960,Manufacture of plastics and rubber machinery,28.96,28.96; 28.97,Manufacture of plastics and rubber machinery; Manufacture of additive manufacturing machinery,split,185
-28990,Manufacture of other special-purpose machinery n.e.c.,28.99,28.97; 28.99,Manufacture of additive manufacturing machinery; Manufacture of other special-purpose machinery n.e.c.,split,3252
-29100,Manufacture of motor vehicles,29.10,29.11; 29.12,Manufacture of motor vehicle engines; Manufacture of motor vehicles,split,1158
+28990,Manufacture of other special-purpose machinery n.e.c.,28.99,28.97; 28.99/1; 28.99/2; 28.99/9,"Manufacture of additive manufacturing machinery; Manufacture of electrolysers; Manufacture of general or multi-purpose industrial robots; Manufacture of other special‑purpose machinery, n.e.c.",split,3252
+29100,Manufacture of motor vehicles,29.10,29.11/1; 29.11/2; 29.12/1; 29.12/2; 29.12/3,Manufacture of ignition motor vehicle engines; Manufacture of electric motors for motor vehicles; Manufacture of internal combustion engine motor vehicles; Manufacture of hybrid motor vehicles; Manufacture of zero emission motor vehicles,split,1158
 29201,Manufacture of bodies (coachwork) for motor vehicles (except caravans),29.20/1,29.20/1,Manufacture of bodies (coachwork) for motor vehicles (except caravans),same code,905
 29202,Manufacture of trailers and semi-trailers,29.20/2,29.20/2,Manufacture of trailers and semi-trailers,same code,307
 29203,Manufacture of caravans,29.20/3,29.20/3,Manufacture of caravans,same code,288
@@ -230,10 +230,10 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 30110,Building of ships and floating structures,30.11,30.11; 30.13,Building of civilian ships and floating structures; Building of military ships and vessels,split,458
 30120,Building of pleasure and sporting boats,30.12,30.12,Building of pleasure and sporting boats,same code,740
 30200,Manufacture of railway locomotives and rolling stock,30.20,30.20,Manufacture of railway locomotives and rolling stock,same code,217
-30300,Manufacture of air and spacecraft and related machinery,30.30,30.31; 30.32; 30.33,Manufacture of civilian aircraft; Manufacture of military aircraft; Manufacture of spacecraft and related machinery,split,1053
+30300,Manufacture of air and spacecraft and related machinery,30.30,30.31; 30.32; 30.33/1; 30.33/2,Manufacture of civilian aircraft; Manufacture of military aircraft; Manufacture of civilian spacecraft and related machinery; Manufacture of military spacecraft and related machinery,split,1053
 30400,Manufacture of military fighting vehicles,30.40,30.40; 33.18,"Manufacture of military fighting vehicles; Repair and maintenance of military fighting vehicles, ships, boats, air and spacecraft",split,34
-30910,Manufacture of motorcycles,30.91,30.91; 30.92,Manufacture of motorcycles; Manufacture of bicycles and mobility chairs,split,171
-30920,Manufacture of bicycles and invalid carriages,30.92,30.92,Manufacture of bicycles and mobility chairs,same code,342
+30910,Manufacture of motorcycles,30.91,30.91; 30.92/1,Manufacture of motorcycles; Manufacture of bicycles and kickscooters,split,171
+30920,Manufacture of bicycles and invalid carriages,30.92,30.92/1; 30.92/2; 30.92/3; 30.92/9,Manufacture of bicycles and kickscooters; Manufacture of mobility chairs; Manufacture of baby carriages; Manufacture of bicycles and mobility carriages n.e.c.,split,342
 30990,Manufacture of other transport equipment n.e.c.,30.99,30.99,Manufacture of other transport equipment n.e.c.,same code,860
 31010,Manufacture of office and shop furniture,31.01,31.00,Manufacture of furniture,moved or merged,1232
 31020,Manufacture of kitchen furniture,31.02,31.00,Manufacture of furniture,moved or merged,2715
@@ -246,7 +246,7 @@ sic_2007_code,companies_house_description,ons_sic_2007_code,sic_2026_codes,sic_2
 32300,Manufacture of sports goods,32.30,32.30; 32.99,Manufacture of sports goods; Other manufacturing n.e.c.,split,2170
 32401,Manufacture of professional and arcade games and toys,32.40/1,32.40/1,Manufacture of professional and arcade games and toys,same code,335
 32409,"Manufacture of other games and toys, n.e.c.",32.40/9,32.40/9,Manufacture of games and toys (other than professional and arcade games and toys) n.e.c.,same code,1934
-32500,Manufacture of medical and dental instruments and supplies,32.50,26.60; 32.50,"Manufacture of irradiation, electromedical and electrotherapeutic equipment; Manufacture of medical and dental instruments and supplies",split,3149
+32500,Manufacture of medical and dental instruments and supplies,32.50,20.59; 26.60; 32.50,"Manufacture of other chemical products n.e.c.; Manufacture of irradiation, electromedical and electrotherapeutic equipment; Manufacture of medical and dental instruments and supplies",split,3149
 32910,Manufacture of brooms and brushes,32.91,32.91,Manufacture of brooms and brushes,same code,66
 32990,Other manufacturing n.e.c.,32.99,32.50; 32.99,Manufacture of medical and dental instruments and supplies; Other manufacturing n.e.c.,split,18389
 33110,Repair of fabricated metal products,33.11,03.30; 33.11; 33.17,Support activities for fishing and aquaculture; Repair and maintenance of fabricated metal products; Repair and maintenance of other civilian transport equipment,split,1709
