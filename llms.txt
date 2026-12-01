@@ -31,6 +31,8 @@ Key facts:
 ## Guides for industrial sales teams
 
 - [Industrial sales research guides and templates](https://demandrange.com/industrial-sales-resources): index of guides and free worksheets (CSV, plus one XLSX workbook), with no form or sign-up
+- [Industrial account research by country](https://demandrange.com/industrial-account-research-by-country): index of the country guides for Ireland, the UK and each covered EU country, with the registers, activity codes and tender portals each one uses
+- [Manufacturing data guides for Ireland, the UK and the EU](https://demandrange.com/manufacturing-data-guides): index of the Eurostat, CSO and ONS data guides, grouped by topic: enterprises, output and prices, labour, energy and emissions, digital use, Irish and UK series, and codes
 - [What is industrial account research? A definition for industrial suppliers](https://demandrange.com/what-is-industrial-account-research): A definition of industrial account research: what it is, how it differs from bought contact data and meeting-booking services, and what evidence a good account record carries.
 - [Industrial lead generation methods compared](https://demandrange.com/industrial-lead-generation-approaches-compared): How industrial suppliers in Ireland, the UK and the EU find accounts: agencies, data providers, project databases, tenders, registers and researched lists
 - [Manufacturing enterprises in the EU by country and NACE Rev. 2 division (2024 data)](https://demandrange.com/eu-industrial-enterprises-by-country): EU manufacturing enterprises by country and NACE Rev. 2 division for 2024, from Eurostat, with a downloadable CSV and notes on what the counts can and cannot tell you
