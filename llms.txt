@@ -132,6 +132,8 @@ Key facts:
 - [Irish domestic industrial production index](https://demandrange.com/irish-domestic-industrial-production): CSO's domestic production index, which excludes contract manufacturing abroad, against the headline index
 - [Irish decarbonisation grant signals](https://demandrange.com/irish-industrial-decarbonisation-grant-signals): Public SEAI and Enterprise Ireland programme data, and how to read it as an account signal. No complete public recipient list is published
 - [Irish plastics and packaging manufacturers](https://demandrange.com/irish-plastics-packaging-manufacturer-research): Sector size, the public registers that name them, and how to research them
+- [Business electricity prices: Ireland vs EU](https://demandrange.com/business-electricity-prices-ireland-eu): Why Irish business electricity costs more than the EU average: Eurostat prices by band for 2025, split into energy, network and levies, with gas and UK.
+- [Irish e-invoicing mandate: manufacturer guide](https://demandrange.com/ireland-e-invoicing-manufacturers): When Irish e-invoicing becomes mandatory, by phase, from Revenue, and how far Irish manufacturers already send machine-readable invoices, from Eurostat.
 
 ## Optional
 
