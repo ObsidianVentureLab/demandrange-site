@@ -31,6 +31,8 @@ Key facts:
 ## Guides for industrial sales teams
 
 - [Industrial sales research guides and templates](https://demandrange.com/industrial-sales-resources): index of guides and free worksheets (CSV, plus one XLSX workbook), with no form or sign-up
+- [Industrial account research by country](https://demandrange.com/industrial-account-research-by-country): index of the country guides for Ireland, the UK and each covered EU country, with the official counts and business register for each country, most of which also cover the activity codes and tender portal
+- [Manufacturing data guides for Ireland, the UK and the EU](https://demandrange.com/manufacturing-data-guides): index of the Eurostat, CSO and ONS data guides, grouped by topic: enterprises, output and prices, labour, energy and emissions, digital use, Irish and UK series, and codes
 - [What is industrial account research? A definition for industrial suppliers](https://demandrange.com/what-is-industrial-account-research): A definition of industrial account research: what it is, how it differs from bought contact data and meeting-booking services, and what evidence a good account record carries.
 - [Industrial lead generation methods compared](https://demandrange.com/industrial-lead-generation-approaches-compared): How industrial suppliers in Ireland, the UK and the EU find accounts: agencies, data providers, project databases, tenders, registers and researched lists
 - [Manufacturing enterprises in the EU by country and NACE Rev. 2 division (2024 data)](https://demandrange.com/eu-industrial-enterprises-by-country): EU manufacturing enterprises by country and NACE Rev. 2 division for 2024, from Eurostat, with a downloadable CSV and notes on what the counts can and cannot tell you
@@ -132,6 +134,8 @@ Key facts:
 - [Irish domestic industrial production index](https://demandrange.com/irish-domestic-industrial-production): CSO's domestic production index, which excludes contract manufacturing abroad, against the headline index
 - [Irish decarbonisation grant signals](https://demandrange.com/irish-industrial-decarbonisation-grant-signals): Public SEAI and Enterprise Ireland programme data, and how to read it as an account signal. No complete public recipient list is published
 - [Irish plastics and packaging manufacturers](https://demandrange.com/irish-plastics-packaging-manufacturer-research): Sector size, the public registers that name them, and how to research them
+- [Business electricity prices: Ireland vs EU](https://demandrange.com/business-electricity-prices-ireland-eu): Why Irish business electricity costs more than the EU average: Eurostat prices by band for 2025, split into energy, network and levies, with gas and UK.
+- [Irish e-invoicing mandate: manufacturer guide](https://demandrange.com/ireland-e-invoicing-manufacturers): When Irish e-invoicing becomes mandatory, by phase, from Revenue, and how far Irish manufacturers already send machine-readable invoices, from Eurostat.
 
 ## Optional
 
