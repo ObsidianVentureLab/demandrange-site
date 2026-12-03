@@ -104,7 +104,7 @@ Key facts:
 - [EU pharmaceutical manufacturing site research](https://demandrange.com/eu-pharmaceutical-manufacturing-site-research): By our count, EudraGMDP listed 7,292 manufacturing authorisations in the 27 EU countries on 10 Nov 2026. Search by country, then check GMP certificates
 - [Medical device manufacturer research](https://demandrange.com/medical-device-manufacturer-research): How to research medical-device manufacturers in Ireland, the UK and the EU from EUDAMED, HPRA, MHRA and Eurostat NACE classes 26.60 and 32.50
 - [Pump and flow-control prospect research](https://demandrange.com/pump-flow-control-prospecting): scoping pump and flow-control account research in Ireland, the UK and the EU by country and company role
-- [Energy-audit signals for industrial suppliers](https://demandrange.com/energy-audit-industrial-supplier-signals): EED Article 11 energy audits, published action plans and SEAI's LIEN as research signals, with a fictional example
+- [Energy-audit signals for industrial suppliers](https://demandrange.com/energy-audit-industrial-supplier-signals): what an industrial energy audit is under the EU's recast Energy Efficiency Directive, and how to use Article 11 audits, published action plans and SEAI's LIEN as research signals, with a fictional example
 - [CSRD and suppliers: what buyers can ask for](https://demandrange.com/csrd-supplier-data-requests): After Omnibus I, which companies still report under CSRD, and what they can ask an industrial supplier for, including the value-chain cap
 
 ## Ireland-specific research guides
