@@ -406,7 +406,7 @@ td:first-child{font-family:var(--f-display);font-weight:600;font-size:16px}
 .legal ul{padding-left:22px;margin:0 0 8px}
 
 /* ---------- Footer ---------- */
-.site-footer{background:var(--dark);color:var(--dark-text);padding-block:72px 40px}
+.site-footer{background:var(--dark);color:var(--dark-text);padding-block:72px 40px;--focus:#6FA4F0}
 .footer-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:40px;padding-bottom:48px}
 .footer-brand .brand{color:var(--dark-text)}
 .footer-brand .brand-text small{color:var(--dark-muted)}
