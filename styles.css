@@ -308,9 +308,6 @@ a.btn:not(form *){transition:border-color .15s,transform .15s}
 
 /* ---------- Inner page hero ---------- */
 .page-hero{padding-block:clamp(48px,7vw,88px) clamp(40px,5vw,72px)}
-.crumb{font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:34px}
-.crumb a{text-decoration:none}
-.crumb a:hover{color:var(--accent)}
 .page-hero .label{display:block;margin-bottom:20px}
 .page-hero h1{max-width:18ch;margin-bottom:26px}
 .page-hero .lede{margin-bottom:32px}
@@ -621,3 +618,15 @@ td:first-child{font-family:var(--f-display);font-weight:600;font-size:16px}
 /* guide footer: About Demand Range link */
 .guide-publisher{border-top:1px solid var(--line);padding:1.5rem 0 2.5rem}
 .guide-publisher p{margin:0;max-width:72ch}
+
+/* ---------- Breadcrumb trail (bar between header and main; DR design r2) ---------- */
+.crumbs{padding-block:12px 0;font-family:var(--f-display);font-size:14px;line-height:1.5;color:var(--ink-2)}
+.crumbs ol{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.crumbs li{display:flex;min-width:0}
+.crumbs li:not(:last-child)::after{content:"/";content:"/" / "";margin-inline:8px;color:var(--ink-3)}
+.crumbs a,.crumbs [aria-current="page"]{display:inline-block;padding-block:3px;overflow-wrap:anywhere}
+.crumbs a{color:var(--ink-2)}
+.crumbs a:hover{color:var(--accent)}
+.crumbs [aria-current="page"]{color:var(--ink);font-weight:600}
+.crumbs + main > :first-child{padding-top:clamp(20px,3vw,32px)}
+@media (max-width:600px){.crumbs{font-size:13px}}
