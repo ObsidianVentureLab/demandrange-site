@@ -192,7 +192,7 @@ class StrictSeo(unittest.TestCase):
             f'<url><loc>{site_checks.SITE}/other</loc><lastmod>{other_date}</lastmod></url>'))
         self.write_page('other.html')
         self.check(f'other.html: JSON-LD dateModified {self.DATE} does not match sitemap <lastmod> {other_date}')
-        self.write_page('other.html', json_ld=self.script([{'@graph': [{'dateModified': other_date}]}]))
+        self.write_page('other.html', json_ld=self.script([{'@graph': [{'@type': 'WebPage', 'dateModified': other_date}]}]))
         self.check()
 
     def test_byline_time_must_match_date_modified_when_present(self):
@@ -275,6 +275,22 @@ class StrictSeo(unittest.TestCase):
         self.check()
         self.write_page(json_ld=tag + '{invalid}</script>')
         self.check('invalid JSON', 'missing dateModified')
+
+    def test_tables_reject_empty_caption_and_missing_labelledby_target(self):
+        self.write_page(body='<table><caption>   </caption><tr><th scope="col">K</th></tr></table>')
+        self.check('needs a <caption>, aria-label or aria-labelledby')
+        self.write_page(body='<table aria-labelledby="no-such-id"><tr><th scope="col">K</th></tr></table>')
+        self.check('needs a <caption>, aria-label or aria-labelledby')
+
+    def test_date_sync_ignores_non_page_nodes_and_rejects_invalid_iso_dates(self):
+        stale_page = {'@type': 'WebPage', 'dateModified': '2026-11-01'}
+        dataset_only = {'@graph': [stale_page, dict(GOOD, dateModified=self.DATE)]}
+        self.write_page(json_ld=self.script(dataset_only))
+        self.check('does not match sitemap <lastmod>')
+        bad_date = {'@type': 'WebPage', 'dateModified': 'potato'}
+        self.write_page(json_ld=self.script(bad_date))
+        self.write_sitemap(lastmod='potato')
+        self.check('invalid JSON-LD dateModified', 'invalid sitemap <lastmod>')
 
 
 if __name__ == '__main__':

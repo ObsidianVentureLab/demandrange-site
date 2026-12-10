@@ -42,6 +42,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+from datetime import date as _date
 from xml.etree import ElementTree
 
 SITE = 'https://demandrange.com'
@@ -61,6 +62,19 @@ DOM_LIMIT = 2500
 VOID_TAGS = frozenset('area base br col embed hr img input link meta param source track wbr'.split())
 TABLE_SCOPES = {'col', 'row', 'colgroup', 'rowgroup'}
 FAQ_TYPES = {'FAQPage', 'https://schema.org/FAQPage', 'http://schema.org/FAQPage'}
+_PAGE_BASE_TYPES = ('WebPage', 'AboutPage', 'ContactPage', 'CollectionPage', 'Article', 'TechArticle', 'NewsArticle', 'BlogPosting')
+PAGE_DATE_TYPES = {p + t for t in _PAGE_BASE_TYPES for p in ('', 'https://schema.org/', 'http://schema.org/')}
+ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def _valid_iso_date(value):
+    if not isinstance(value, str) or not ISO_DATE_RE.match(value):
+        return False
+    try:
+        _date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
 
 
 def _types(node):
@@ -184,7 +198,9 @@ class Page(HTMLParser):
 @dataclass
 class Table:
     line: int
-    has_label: bool
+    has_aria_label: bool
+    labelledby_ids: list
+    caption_parts: list
     has_th: bool = False
     has_scoped_th: bool = False
 
@@ -229,14 +245,15 @@ class StrictPage(Page):
             if any(parent.tag == 'footer' for parent in self._open_elements):
                 self.footer_h2_lines.append(self.getpos()[0])
         elif tag == 'table':
-            has_label = bool(a.get('aria-label', '').strip() or a.get('aria-labelledby', '').strip())
-            element.table = Table(self.getpos()[0], has_label)
+            has_aria_label = bool(a.get('aria-label', '').strip())
+            labelledby_ids = a.get('aria-labelledby', '').split()
+            element.table = Table(self.getpos()[0], has_aria_label, labelledby_ids, [])
             self.tables.append(element.table)
         elif tag in ('caption', 'th'):
             table = next((parent.table for parent in reversed(self._open_elements) if parent.table), None)
             if table is not None:
                 if tag == 'caption':
-                    table.has_label = True
+                    element.text = table.caption_parts
                 else:
                     table.has_th = True
                     if a.get('scope', '').strip().lower() in TABLE_SCOPES:
@@ -264,7 +281,9 @@ class StrictPage(Page):
 def strict_seo_problems(page, nodes, indexable, lastmod):
     problems = [f'<h2> inside <footer> at line {line}' for line in page.footer_h2_lines]
     for table in page.tables:
-        if not table.has_label:
+        has_caption = bool(''.join(table.caption_parts).strip())
+        has_labelledby = any(ref in page.ids for ref in table.labelledby_ids)
+        if not (table.has_aria_label or has_caption or has_labelledby):
             problems.append(f'<table> at line {table.line} needs a <caption>, aria-label or aria-labelledby')
         if table.has_th and not table.has_scoped_th:
             problems.append(f'<table> at line {table.line} needs at least one <th> with a valid scope')
@@ -277,16 +296,23 @@ def strict_seo_problems(page, nodes, indexable, lastmod):
         if field not in page.social_fields:
             problems.append(f'missing social metadata {field}')
 
-    dates = {node['dateModified'] for node, _ in nodes
-             if isinstance(node.get('dateModified'), str) and node['dateModified'].strip()}
+    dates = {node['dateModified'].strip() for node, _ in nodes
+             if (_types(node) & PAGE_DATE_TYPES)
+             and isinstance(node.get('dateModified'), str) and node['dateModified'].strip()}
     if not dates:
         problems.append('missing dateModified in JSON-LD')
+    else:
+        for d in sorted(dates):
+            if not _valid_iso_date(d):
+                problems.append(f'invalid JSON-LD dateModified {d!r} (expected YYYY-MM-DD)')
     if not lastmod:
         problems.append('missing sitemap <lastmod>')
+    elif not _valid_iso_date(lastmod):
+        problems.append(f'invalid sitemap <lastmod> {lastmod!r} (expected YYYY-MM-DD)')
     elif dates and lastmod not in dates:
         problems.append(f'JSON-LD dateModified {", ".join(sorted(dates))} does not match sitemap <lastmod> {lastmod}')
     for date in page.byline_dates:
-        if date not in dates or (lastmod and date != lastmod):
+        if not _valid_iso_date(date) or date not in dates or (lastmod and date != lastmod):
             problems.append(f'#content-byline <time> datetime {date!r} does not match the page dateModified')
 
     has_faq_heading = any('frequently asked questions' in ' '.join(''.join(parts).casefold().split())
