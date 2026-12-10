@@ -1,6 +1,6 @@
 """Output-only checks for the built Demand Range site (this repo holds built output only).
 
-    python -B .github/ci/site_checks.py [site-root]      (default: repo root)
+    python -B .github/ci/site_checks.py [--strict-seo] [site-root]      (default: repo root)
 
 Stdlib only, read-only. Exit 1 on any failure. Checks:
   1. HTML: every page parses, starts with <!doctype html>, has <html lang>, exactly one
@@ -28,14 +28,21 @@ Stdlib only, read-only. Exit 1 on any failure. Checks:
      (/pages/opendatalicence) and the CC BY 4.0 licence; and every served CSV that a README.csv
      note accompanies (<name>-README.csv) still exists, so the credit travels with the download.
 F15 ([data-f15] = 0, no F15-REVIEW-LINE) is checked separately by qa_post.py (strict, bs4).
+
+--strict-seo also checks social metadata, sitemap/JSON-LD/byline dates and FAQ schema on
+indexable pages, plus footer headings, table accessibility and a 2,500-opening-tag limit
+on all HTML pages.
 """
+import argparse
 import json
 import re
 import sys
 import zipfile
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+from xml.etree import ElementTree
 
 SITE = 'https://demandrange.com'
 STUBS = {
@@ -49,6 +56,11 @@ BRAND_BAD = re.compile(r'Demand(?:[._\-/\u00b7]|)Range|DEMAND(?:[._\-/\u00b7]|)R
 SKIP_SCHEMES = ('mailto:', 'tel:', 'javascript:', 'data:')
 LDJSON = re.compile(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.S | re.I)
 DATASET_DESC_LEN = (50, 5000)
+SOCIAL_FIELDS = ('twitter:title', 'twitter:description', 'twitter:image:alt', 'og:image:alt')
+DOM_LIMIT = 2500
+VOID_TAGS = frozenset('area base br col embed hr img input link meta param source track wbr'.split())
+TABLE_SCOPES = {'col', 'row', 'colgroup', 'rowgroup'}
+FAQ_TYPES = {'FAQPage', 'https://schema.org/FAQPage', 'http://schema.org/FAQPage'}
 
 
 def _types(node):
@@ -91,37 +103,49 @@ def attribution_problems(html):
     return problems
 
 
-def dataset_problems(html):
-    """Problems with the JSON-LD in one page: unparseable blocks, and Dataset nodes at any depth
-    missing description (50-5000 chars), license or creator. Returns a list of strings."""
-    problems = []
+def _json_nodes(node, path):
+    if isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _json_nodes(item, f'{path}[{i}]')
+    elif isinstance(node, dict):
+        yield node, path
+        for key, value in node.items():
+            yield from _json_nodes(value, f'{path}.{key}')
 
-    def walk(node, path):
-        if isinstance(node, list):
-            for i, item in enumerate(node):
-                walk(item, f'{path}[{i}]')
-        elif isinstance(node, dict):
-            if 'Dataset' in _types(node):
-                label = f'Dataset {node.get("@id") or node.get("name") or path!r}'
-                desc = node.get('description')
-                lo, hi = DATASET_DESC_LEN
-                if not isinstance(desc, str) or not lo <= len(desc.strip()) <= hi:
-                    n = len(desc.strip()) if isinstance(desc, str) else 'missing'
-                    problems.append(f'{label} at {path}: description must be {lo}-{hi} chars (got {n})')
-                for field in ('license', 'creator'):
-                    if not _filled(node.get(field)):
-                        problems.append(f'{label} at {path}: missing {field}')
-            for k, v in node.items():
-                walk(v, f'{path}.{k}')
 
-    for i, block in enumerate(LDJSON.findall(html)):
+def _read_json_ld(blocks):
+    nodes, problems = [], []
+    for i, block in enumerate(blocks):
         try:
             data = json.loads(block)
         except ValueError as e:
             problems.append(f'ld+json block {i}: invalid JSON ({e})')
             continue
-        walk(data, f'ld[{i}]')
+        nodes.extend(_json_nodes(data, f'ld[{i}]'))
+    return nodes, problems
+
+
+def _dataset_fields_problems(nodes):
+    problems = []
+    for node, path in nodes:
+        if 'Dataset' not in _types(node):
+            continue
+        label = f'Dataset {node.get("@id") or node.get("name") or path!r}'
+        desc = node.get('description')
+        lo, hi = DATASET_DESC_LEN
+        if not isinstance(desc, str) or not lo <= len(desc.strip()) <= hi:
+            n = len(desc.strip()) if isinstance(desc, str) else 'missing'
+            problems.append(f'{label} at {path}: description must be {lo}-{hi} chars (got {n})')
+        for field in ('license', 'creator'):
+            if not _filled(node.get(field)):
+                problems.append(f'{label} at {path}: missing {field}')
     return problems
+
+
+def dataset_problems(html):
+    """Report unparseable JSON-LD and Dataset nodes missing description, license or creator."""
+    nodes, parse_problems = _read_json_ld(LDJSON.findall(html))
+    return parse_problems + _dataset_fields_problems(nodes)
 
 
 class Page(HTMLParser):
@@ -157,6 +181,121 @@ class Page(HTMLParser):
                     self.links.append(a[attr])
 
 
+@dataclass
+class Table:
+    line: int
+    has_label: bool
+    has_th: bool = False
+    has_scoped_th: bool = False
+
+
+@dataclass
+class OpenElement:
+    tag: str
+    byline: bool
+    table: Table | None = None
+    text: list | None = None
+
+
+class StrictPage(Page):
+    CDATA_CONTENT_ELEMENTS = (*Page.CDATA_CONTENT_ELEMENTS, 'textarea', 'title')
+
+    def __init__(self):
+        super().__init__()
+        self.tag_count = 0
+        self.social_fields = set()
+        self.byline_dates = []
+        self.h2s = []
+        self.footer_h2_lines = []
+        self.tables = []
+        self.json_ld = []
+        self._open_elements = []
+
+    def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
+        self.tag_count += 1
+        a = {key: value or '' for key, value in attrs}
+        if tag == 'meta' and a.get('content', '').strip():
+            self.social_fields.update(a[attr].strip().lower() for attr in ('name', 'property') if attr in a)
+        if tag in VOID_TAGS:
+            return
+
+        element = OpenElement(tag, a.get('id') == 'content-byline')
+        if tag == 'time' and 'datetime' in a and any(parent.byline for parent in self._open_elements):
+            self.byline_dates.append(a['datetime'])
+        if tag == 'h2':
+            element.text = []
+            self.h2s.append(element.text)
+            if any(parent.tag == 'footer' for parent in self._open_elements):
+                self.footer_h2_lines.append(self.getpos()[0])
+        elif tag == 'table':
+            has_label = bool(a.get('aria-label', '').strip() or a.get('aria-labelledby', '').strip())
+            element.table = Table(self.getpos()[0], has_label)
+            self.tables.append(element.table)
+        elif tag in ('caption', 'th'):
+            table = next((parent.table for parent in reversed(self._open_elements) if parent.table), None)
+            if table is not None:
+                if tag == 'caption':
+                    table.has_label = True
+                else:
+                    table.has_th = True
+                    if a.get('scope', '').strip().lower() in TABLE_SCOPES:
+                        table.has_scoped_th = True
+        elif tag == 'script' and a.get('type', '').strip().lower() == 'application/ld+json':
+            element.text = []
+            self.json_ld.append(element.text)
+        self._open_elements.append(element)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self._open_elements) - 1, -1, -1):
+            if self._open_elements[i].tag == tag:
+                del self._open_elements[i:]
+                break
+
+    def handle_data(self, data):
+        for element in reversed(self._open_elements):
+            if element.text is not None:
+                element.text.append(data)
+                break
+            if element.tag in self.CDATA_CONTENT_ELEMENTS:
+                break
+
+
+def strict_seo_problems(page, nodes, indexable, lastmod):
+    problems = [f'<h2> inside <footer> at line {line}' for line in page.footer_h2_lines]
+    for table in page.tables:
+        if not table.has_label:
+            problems.append(f'<table> at line {table.line} needs a <caption>, aria-label or aria-labelledby')
+        if table.has_th and not table.has_scoped_th:
+            problems.append(f'<table> at line {table.line} needs at least one <th> with a valid scope')
+    if page.tag_count > DOM_LIMIT:
+        problems.append(f'{page.tag_count:,} HTML opening tags exceed the {DOM_LIMIT:,} tag limit')
+    if not indexable:
+        return problems
+
+    for field in SOCIAL_FIELDS:
+        if field not in page.social_fields:
+            problems.append(f'missing social metadata {field}')
+
+    dates = {node['dateModified'] for node, _ in nodes
+             if isinstance(node.get('dateModified'), str) and node['dateModified'].strip()}
+    if not dates:
+        problems.append('missing dateModified in JSON-LD')
+    if not lastmod:
+        problems.append('missing sitemap <lastmod>')
+    elif dates and lastmod not in dates:
+        problems.append(f'JSON-LD dateModified {", ".join(sorted(dates))} does not match sitemap <lastmod> {lastmod}')
+    for date in page.byline_dates:
+        if date not in dates or (lastmod and date != lastmod):
+            problems.append(f'#content-byline <time> datetime {date!r} does not match the page dateModified')
+
+    has_faq_heading = any('frequently asked questions' in ' '.join(''.join(parts).casefold().split())
+                          for parts in page.h2s)
+    if has_faq_heading and not any(_types(node) & FAQ_TYPES for node, _ in nodes):
+        problems.append('<h2> contains "Frequently asked questions" but JSON-LD has no FAQPage node')
+    return problems
+
+
 def resolve(root, files, base_rel, url):
     """Return (target_rel or None, fragment) for an internal URL; ('EXTERNAL', None) otherwise."""
     if url.startswith(SKIP_SCHEMES):
@@ -183,7 +322,11 @@ def resolve(root, files, base_rel, url):
 
 
 def main(argv):
-    root = Path(argv[1] if len(argv) > 1 else '.').resolve()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('site_root', nargs='?', default='.', help='site output directory')
+    parser.add_argument('--strict-seo', action='store_true', help='enforce the SEO and accessibility checks')
+    args = parser.parse_args(argv[1:])
+    root = Path(args.site_root).resolve()
     fails = []
     files = {}
     for p in root.rglob('*'):
@@ -207,7 +350,7 @@ def main(argv):
     pages = {}
     for rel in sorted(r for r in files if r.endswith('.html')):
         text = files[rel].read_text(encoding='utf-8')
-        pg = Page()
+        pg = StrictPage() if args.strict_seo else Page()
         try:
             pg.feed(text)
             pg.close()
@@ -255,7 +398,8 @@ def main(argv):
 
     # 3. sitemap / llms / robots
     sm = files.get('sitemap.xml')
-    locs = re.findall(r'<loc>([^<]+)</loc>', sm.read_text(encoding='utf-8')) if sm else []
+    sitemap = sm.read_text(encoding='utf-8') if sm else ''
+    locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
     if not locs:
         fails.append('sitemap.xml: missing or empty')
     in_sitemap = set()
@@ -290,9 +434,29 @@ def main(argv):
     if not rb or f'Sitemap: {SITE}/sitemap.xml' not in rb.read_text(encoding='utf-8'):
         fails.append('robots.txt: missing or no Sitemap line')
 
-    # 7. structured data: Dataset nodes (any depth) carry description/license/creator
-    for rel, (_, text) in pages.items():
-        for problem in dataset_problems(text):
+    lastmods = {}
+    if args.strict_seo and sitemap:
+        try:
+            sitemap_root = ElementTree.fromstring(sitemap)
+        except ElementTree.ParseError as e:
+            fails.append(f'sitemap.xml: invalid XML ({e})')
+        else:
+            for entry in sitemap_root.findall('{*}url'):
+                loc = entry.findtext('{*}loc', '').strip()
+                target, _ = resolve(root, files, 'index.html', loc)
+                lastmod = entry.findtext('{*}lastmod', '').strip()
+                if loc and target in indexable:
+                    lastmods[target] = lastmod
+
+    # 7. structured data and opt-in per-page SEO and accessibility checks
+    for rel, (pg, text) in pages.items():
+        if args.strict_seo:
+            nodes, problems = _read_json_ld(''.join(parts) for parts in pg.json_ld)
+            problems.extend(_dataset_fields_problems(nodes))
+            problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel)))
+        else:
+            problems = dataset_problems(text)
+        for problem in problems:
             fails.append(f'{rel}: {problem}')
 
     # 8. licence attribution

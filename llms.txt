@@ -137,6 +137,16 @@ Key facts:
 - [Business electricity prices: Ireland vs EU](https://demandrange.com/business-electricity-prices-ireland-eu): Why Irish business electricity costs more than the EU average: Eurostat prices by band for 2025, split into energy, network and levies, with gas and UK.
 - [Irish e-invoicing mandate: manufacturer guide](https://demandrange.com/ireland-e-invoicing-manufacturers): When Irish e-invoicing becomes mandatory, by phase, from Revenue, and how far Irish manufacturers already send machine-readable invoices, from Eurostat.
 
+## Open Datasets and Downloadable Templates (CSV)
+
+- [EU industrial enterprises by country and NACE division (2024)](https://demandrange.com/eu-industrial-enterprises-by-country-nace-2024.csv): Eurostat enterprise totals, size bands and business indicators by NACE Rev. 2 division.
+- [EU manufacturing enterprise churn (2022–2024)](https://demandrange.com/eu-manufacturing-enterprise-churn-2022-2024.csv): Eurostat enterprise births, deaths and churn rates by country for NACE Rev. 2 Section C.
+- [UK SIC 2007 manufacturing codes](https://demandrange.com/uk-sic-2007-manufacturing-codes.csv): Companies House and ONS manufacturing codes, with mappings to SIC 2026.
+- [Industrial equipment CPV starter list](https://demandrange.com/cpv-industrial-equipment-starter.csv): procurement codes for pumps, valves, instrumentation, water treatment and plant maintenance.
+- [Blank water and wastewater buyer-route worksheet](https://demandrange.com/water-wastewater-buyer-route-worksheet.csv): record the operator, installer, integrator and purchasing roles for a project.
+- [Blank pump and flow-control supplier-fit worksheet](https://demandrange.com/pump-flow-control-supplier-fit-worksheet.csv): set application questions, customer roles, territories and exclusions for the research brief.
+- [Blank account research template](https://demandrange.com/account-research-template.csv): record company and site fit, sources, observations, unknowns and decisions.
+
 ## Optional
 
 - [About Demand Range](https://demandrange.com/about): who Demand Range is, what the service covers and what is not included by default

@@ -7,8 +7,8 @@ site_checks.py check 6 already rejects tooling extensions (.py/.yml/.md/.sh/.ipy
 dot-directories. This guard adds the rest of the "never publish" list (build brief item 3.6,
 launch-checklist S5), so a mistaken retarget or merge of a tooling/pipeline branch fails CI:
 
-  1. Allow-list of served file types: anything outside SERVED_EXT (plus the two bare files
-     CNAME and .nojekyll) fails, so a new kind of file needs a deliberate change here.
+  1. Allow-list of served file types, including browser JavaScript (.js) and web app manifests
+     (.webmanifest). Forbidden paths, names and content still fail for allowed types.
   2. Forbidden paths: the generator / pipeline / quote-form source trees and CLI output folders
      (pipeline/, quote-form/, foundation/, out/, deliveries/, ...) at any depth.
   3. Forbidden names: Apps Script sources and manifests (*.gs, appsscript.json, .clasp.json),

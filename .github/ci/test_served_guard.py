@@ -68,6 +68,18 @@ class GuardTest(unittest.TestCase):
         self.t.add('.github/workflows/x.yml', 'on: push')
         self.assertEqual(self.t.problems(), [])
 
+    def test_public_javascript_and_webmanifest_pass(self):
+        self.t.add('theme.js', 'document.documentElement.dataset.theme = "light";')
+        self.t.add('site.webmanifest', '{"name": "Example"}')
+        self.assertEqual(self.t.problems(), [])
+
+    def test_allowed_extensions_still_subject_to_guard(self):
+        self.assertFlagged('pipeline/theme.js', 'forbidden directory')
+        self.assertFlagged('apps-script/theme.js', 'forbidden directory')
+        self.assertFlagged('scripts/site.webmanifest', 'forbidden directory')
+        self.assertFlagged('.env.js', 'forbidden file type')
+        self.assertFlagged('site.webmanifest', 'SQLite database content', data=served_guard.SQLITE_MAGIC)
+
     def test_forbidden_directories_at_any_depth(self):
         for rel in ('pipeline/cli.txt', 'quote-form/README.txt', 'foundation/entity.json',
                     'out/acme/list.csv', 'deliveries/acme/list.csv', 'a/b/pipeline/x.csv'):
@@ -81,7 +93,7 @@ class GuardTest(unittest.TestCase):
 
     def test_database_files_and_sidecars(self):
         for rel in ('clients.sqlite', 'clients.sqlite3', 'clients.db', 'clients.db-wal',
-                    'clients.db-shm', 'clients.sqlite-journal', 'CLIENTS.DB'):
+                    'clients.db-shm', 'clients.sqlite-journal', 'ARCHIVE.DB'):
             with self.subTest(rel=rel):
                 self.assertFlagged(rel, 'forbidden file type')
 
