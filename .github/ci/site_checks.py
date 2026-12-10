@@ -29,9 +29,9 @@ Stdlib only, read-only. Exit 1 on any failure. Checks:
      note accompanies (<name>-README.csv) still exists, so the credit travels with the download.
 F15 ([data-f15] = 0, no F15-REVIEW-LINE) is checked separately by qa_post.py (strict, bs4).
 
---strict-seo also checks social metadata, sitemap/JSON-LD/byline dates and FAQ schema on
-indexable pages, plus footer headings, table accessibility and a 2,500-opening-tag limit
-on all HTML pages.
+The SEO and accessibility checks enforce social metadata, sitemap/JSON-LD/byline dates and
+FAQ schema on indexable pages, plus footer headings, table accessibility and a
+2,500-opening-tag limit on all HTML pages. --strict-seo is accepted for compatibility.
 """
 import argparse
 import json
@@ -350,7 +350,7 @@ def resolve(root, files, base_rel, url):
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('site_root', nargs='?', default='.', help='site output directory')
-    parser.add_argument('--strict-seo', action='store_true', help='enforce the SEO and accessibility checks')
+    parser.add_argument('--strict-seo', action='store_true', help='compatibility flag (SEO and accessibility checks always run)')
     args = parser.parse_args(argv[1:])
     root = Path(args.site_root).resolve()
     fails = []
@@ -376,7 +376,7 @@ def main(argv):
     pages = {}
     for rel in sorted(r for r in files if r.endswith('.html')):
         text = files[rel].read_text(encoding='utf-8')
-        pg = StrictPage() if args.strict_seo else Page()
+        pg = StrictPage()
         try:
             pg.feed(text)
             pg.close()
@@ -461,7 +461,7 @@ def main(argv):
         fails.append('robots.txt: missing or no Sitemap line')
 
     lastmods = {}
-    if args.strict_seo and sitemap:
+    if sitemap:
         try:
             sitemap_root = ElementTree.fromstring(sitemap)
         except ElementTree.ParseError as e:
@@ -474,14 +474,11 @@ def main(argv):
                 if loc and target in indexable:
                     lastmods[target] = lastmod
 
-    # 7. structured data and opt-in per-page SEO and accessibility checks
-    for rel, (pg, text) in pages.items():
-        if args.strict_seo:
-            nodes, problems = _read_json_ld(''.join(parts) for parts in pg.json_ld)
-            problems.extend(_dataset_fields_problems(nodes))
-            problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel)))
-        else:
-            problems = dataset_problems(text)
+    # 7. structured data and per-page SEO and accessibility checks
+    for rel, (pg, _) in pages.items():
+        nodes, problems = _read_json_ld(''.join(parts) for parts in pg.json_ld)
+        problems.extend(_dataset_fields_problems(nodes))
+        problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel)))
         for problem in problems:
             fails.append(f'{rel}: {problem}')
 

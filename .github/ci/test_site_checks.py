@@ -1,4 +1,4 @@
-"""Unit tests for Dataset fields, licence attribution and the opt-in strict SEO checks.
+"""Unit tests for Dataset fields, licence attribution and the default strict SEO checks.
 
     python3 -B .github/ci/test_site_checks.py
 
@@ -149,8 +149,8 @@ class StrictSeo(unittest.TestCase):
     def script(self, data):
         return f'<script type="application/ld+json">{json.dumps(data)}</script>'
 
-    def check(self, *expected, strict=True):
-        flags = ['--strict-seo'] if strict else []
+    def check(self, *expected, legacy_flag=False):
+        flags = ['--strict-seo'] if legacy_flag else []
         with redirect_stdout(io.StringIO()) as out:
             status = site_checks.main(['site_checks.py', str(self.root), *flags])
         output = out.getvalue()
@@ -159,18 +159,18 @@ class StrictSeo(unittest.TestCase):
             self.assertIn(message, output)
         return output
 
-    def test_strict_seo_passes_for_a_complete_site(self):
+    def test_default_strict_seo_passes_for_a_complete_site(self):
         output = self.check()
         self.assertIn('site_checks PASS', output)
 
-    def test_default_does_not_enforce_any_strict_rule(self):
+    def test_default_enforces_strict_rules_and_legacy_flag_matches(self):
         self.write_page(social='', json_ld='', body=(
             '<footer><h2>Frequently asked questions</h2></footer><table></table>'
             + '<span></span>' * 2501))
         self.write_sitemap(lastmod=None)
-        self.check(strict=False)
-        self.check('twitter:title', 'missing dateModified', 'missing sitemap <lastmod>',
-                   '<h2> inside <footer>', 'needs a <caption>', 'no FAQPage', 'exceed the 2,500 tag limit')
+        expected = ('twitter:title', 'missing dateModified', 'missing sitemap <lastmod>',
+                    '<h2> inside <footer>', 'needs a <caption>', 'no FAQPage', 'exceed the 2,500 tag limit')
+        self.assertEqual(self.check(*expected), self.check(*expected, legacy_flag=True))
 
     def test_each_social_field_requires_nonempty_content(self):
         for key, meta in self.SOCIAL.items():
