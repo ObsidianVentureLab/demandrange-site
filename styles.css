@@ -547,3 +547,5 @@ td:first-child{font-family:var(--f-display);font-weight:600;font-size:16px}
     overflow-wrap:anywhere;
   }
 }
+
+blockquote { overflow-wrap: anywhere; }
