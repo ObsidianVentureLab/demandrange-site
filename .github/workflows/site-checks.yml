@@ -52,6 +52,9 @@ jobs:
       - name: site_checks unit tests (JSON-LD Dataset fields)
         run: python -B .github/ci/test_site_checks.py
 
+      - name: Enterprise table data, navigation and legacy links
+        run: python -B .github/ci/test_enterprise_links.py
+
       - name: Strict qa_post (F15)
         run: python -B .github/ci/qa_post.py .
 

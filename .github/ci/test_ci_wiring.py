@@ -53,6 +53,9 @@ class Workflow(unittest.TestCase):
         self.assertIn('BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}', WORKFLOW)
         self.assertIn('run: python -B .github/ci/site_checks.py --baseline-ref "$BASELINE_SHA" .', WORKFLOW)
 
+    def test_country_links_are_checked(self):
+        self.assertIn('run: python -B .github/ci/test_enterprise_links.py', WORKFLOW)
+
     def test_no_secrets_used(self):
         self.assertNotIn('secrets.', WORKFLOW)
 
