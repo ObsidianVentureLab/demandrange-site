@@ -5,7 +5,7 @@ name: site-checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, seo-geo-master-2026-12]
   push:
     branches: [main]
 
@@ -45,10 +45,15 @@ jobs:
         run: python -B .github/ci/served_guard.py .
 
       - name: Site checks (HTML, links, sitemap/llms, brand, stubs, served surface)
-        run: python -B .github/ci/site_checks.py .
+        env:
+          BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python -B .github/ci/site_checks.py --baseline-ref "$BASELINE_SHA" .
 
       - name: site_checks unit tests (JSON-LD Dataset fields)
         run: python -B .github/ci/test_site_checks.py
+
+      - name: Enterprise table data, navigation and legacy links
+        run: python -B .github/ci/test_enterprise_links.py
 
       - name: Strict qa_post (F15)
         run: python -B .github/ci/qa_post.py .

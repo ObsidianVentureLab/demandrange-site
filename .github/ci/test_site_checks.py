@@ -1,4 +1,4 @@
-"""Unit tests for Dataset fields, licence attribution and the default strict SEO checks.
+"""Unit tests for Dataset fields, licence attribution, the always-on SEO checks and date semantics.
 
     python3 -B .github/ci/test_site_checks.py
 
@@ -6,10 +6,12 @@ Stdlib only. Also asserts every built page in this repository passes the rule.
 """
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -149,10 +151,10 @@ class StrictSeo(unittest.TestCase):
     def script(self, data):
         return f'<script type="application/ld+json">{json.dumps(data)}</script>'
 
-    def check(self, *expected, legacy_flag=False):
-        flags = ['--strict-seo'] if legacy_flag else []
+    def check(self, *expected, legacy_flag=False, flags=(), today=None):
+        flags = [*flags, *(['--strict-seo'] if legacy_flag else [])]
         with redirect_stdout(io.StringIO()) as out:
-            status = site_checks.main(['site_checks.py', str(self.root), *flags])
+            status = site_checks.main(['site_checks.py', str(self.root), *flags], today=today)
         output = out.getvalue()
         self.assertEqual(status, 1 if expected else 0, output)
         for message in expected:
@@ -195,17 +197,69 @@ class StrictSeo(unittest.TestCase):
         self.write_page('other.html', json_ld=self.script([{'@graph': [{'@type': 'WebPage', 'dateModified': other_date}]}]))
         self.check()
 
-    def test_byline_time_must_match_date_modified_when_present(self):
+    def test_byline_is_last_reviewed_and_may_be_older_but_not_later_than_date_modified(self):
         byline = '<div id="content-byline"><div><time datetime="{}">Reviewed</time></div></div>'
-        older = '2026-12-03'
-        data = {'@graph': [self.dated_page, dict(GOOD, dateModified=older)]}
-        unrelated = f'<time datetime="{older}">Another time</time>'
-        self.write_page(json_ld=self.script(data), body=byline.format(self.DATE) + unrelated)
+        older, later = '2026-11-03', '2026-12-05'
+        data = {'@graph': [self.dated_page, dict(GOOD, dateModified='2026-12-01')]}
+        unrelated = f'<time datetime="{later}">Another time</time>'
+        for ok in (self.DATE, older):
+            with self.subTest(datetime=ok):
+                self.write_page(json_ld=self.script(data), body=byline.format(ok) + unrelated)
+                self.check()
+        self.write_page(json_ld=self.script(data), body=byline.format(later))
+        self.check(f"#content-byline <time> datetime '{later}' (last reviewed) is later than the page dateModified")
+        self.write_page(json_ld=self.script(data), body=byline.format(''))
+        self.check("invalid #content-byline <time> datetime ''")
+
+    def test_regression_substantive_update_keeps_old_review_date_but_not_old_lastmod(self):
+        # PR #215: pages revised on 2026-12-10 had dateModified/<lastmod> forced back to the
+        # byline "Last reviewed" date. The revision date must win; the review date stays.
+        revised = '2026-12-10'
+        byline = '<p id="content-byline">Last reviewed <time datetime="2026-11-04">4 November 2026</time></p>'
+        node = {'@type': ['WebPage', 'TechArticle'], 'dateModified': revised, 'datePublished': '2026-09-30'}
+        self.write_page(json_ld=self.script({'@graph': [node]}), body=byline)
+        self.write_sitemap(lastmod=revised)
+        self.write('base.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                   f'<url><loc>{site_checks.SITE}/</loc><lastmod>2026-12-03</lastmod></url></urlset>')
+        self.check(flags=['--baseline-sitemap', str(self.root / 'base.xml')], today=date(2026, 12, 12))
+        self.write_page(json_ld=self.script({'@graph': [dict(node, dateModified='2026-11-04')]}), body=byline)
+        self.write_sitemap(lastmod='2026-11-04')
+        self.check(f'<lastmod> for {site_checks.SITE}/ moved backwards from 2026-12-03 (baseline) to 2026-11-04',
+                   flags=['--baseline-sitemap', str(self.root / 'base.xml')], today=date(2026, 12, 12))
+
+    def test_baseline_ignores_new_urls_and_allows_equal_or_later_dates(self):
+        base = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                f'<url><loc>{site_checks.SITE}/</loc><lastmod>{self.DATE}</lastmod></url>'
+                f'<url><loc>{site_checks.SITE}/gone</loc><lastmod>2027-01-01</lastmod></url></urlset>')
+        self.write('base.xml', base)
+        self.check(flags=['--baseline-sitemap', str(self.root / 'base.xml')])
+        self.write('base.xml', '<urlset')
+        self.check('baseline sitemap.xml: invalid XML', flags=['--baseline-sitemap', str(self.root / 'base.xml')])
+
+    def test_date_published_must_not_follow_date_modified(self):
+        for published, expected in (('2026-01-01', ()), (self.DATE, ()),
+                                    ('2026-12-05', ('JSON-LD datePublished 2026-12-05 is later than dateModified',)),
+                                    ('soon', ("invalid JSON-LD datePublished 'soon'",))):
+            with self.subTest(published=published):
+                self.write_page(json_ld=self.script(dict(self.dated_page, datePublished=published)))
+                self.check(*expected)
+
+    def test_conflicting_page_date_modified_values_fail(self):
+        nodes = [self.dated_page, {'@type': 'TechArticle', 'dateModified': '2026-12-01'}]
+        self.write_page(json_ld=self.script({'@graph': nodes}))
+        self.check('conflicting JSON-LD dateModified values 2026-12-01, 2026-12-04')
+
+    def test_future_dates_fail_with_one_day_of_slack(self):
+        byline = f'<p id="content-byline"><time datetime="{self.DATE}">x</time></p>'
+        self.write_page(body=byline)
+        self.check(today=date(2026, 12, 3))
+        self.check('JSON-LD dateModified 2026-12-04 is in the future',
+                   '#content-byline <time> datetime 2026-12-04 is in the future', today=date(2026, 12, 2))
+
+    def test_dataset_dates_are_preserved_and_not_compared(self):
+        dataset = dict(GOOD, dateModified='2025-06-30', datePublished='2027-01-01')
+        self.write_page(json_ld=self.script({'@graph': [self.dated_page, dataset]}))
         self.check()
-        for bad in (older, ''):
-            with self.subTest(datetime=bad):
-                self.write_page(json_ld=self.script(data), body=byline.format(bad))
-                self.check(f'#content-byline <time> datetime {bad!r} does not match')
 
     def test_footer_check_only_counts_descendant_h2s(self):
         self.write_page(body='<footer><div><h3>Footer</h3></div></footer><h2>Main</h2>')
@@ -291,6 +345,32 @@ class StrictSeo(unittest.TestCase):
         self.write_page(json_ld=self.script(bad_date))
         self.write_sitemap(lastmod='potato')
         self.check('invalid JSON-LD dateModified', 'invalid sitemap <lastmod>')
+
+
+class RepositoryDates(unittest.TestCase):
+    """The built pages in this repository against the date rules and, where git has it, main."""
+
+    def run_checks(self, *flags):
+        with redirect_stdout(io.StringIO()) as out:
+            status = site_checks.main(['site_checks.py', str(REPO), *flags])
+        return status, out.getvalue()
+
+    def test_repository_dates_pass(self):
+        status, output = self.run_checks()
+        self.assertNotIn('dateModified', output)
+        self.assertNotIn('<lastmod>', output)
+        self.assertNotIn('content-byline', output)
+        self.assertEqual(status, 0, output)
+
+    def test_no_lastmod_moves_backwards_from_main(self):
+        for ref in ('origin/main', 'main'):
+            found = subprocess.run(['git', '-C', str(REPO), 'rev-parse', '--verify', '--quiet', ref + ':sitemap.xml'],
+                                   capture_output=True)
+            if found.returncode == 0:
+                status, output = self.run_checks('--baseline-ref', ref)
+                self.assertNotIn('moved backwards', output)
+                return
+        self.skipTest('no main ref in this checkout')
 
 
 if __name__ == '__main__':

@@ -1,6 +1,7 @@
 """Output-only checks for the built Demand Range site (this repo holds built output only).
 
-    python -B .github/ci/site_checks.py [--strict-seo] [site-root]      (default: repo root)
+    python -B .github/ci/site_checks.py [--baseline-ref REF | --baseline-sitemap FILE] [site-root]
+                                                                        (default: repo root)
 
 Stdlib only, read-only. Exit 1 on any failure. Checks:
   1. HTML: every page parses, starts with <!doctype html>, has <html lang>, exactly one
@@ -29,9 +30,20 @@ Stdlib only, read-only. Exit 1 on any failure. Checks:
      note accompanies (<name>-README.csv) still exists, so the credit travels with the download.
 F15 ([data-f15] = 0, no F15-REVIEW-LINE) is checked separately by qa_post.py (strict, bs4).
 
-The SEO and accessibility checks enforce social metadata, sitemap/JSON-LD/byline dates and
-FAQ schema on indexable pages, plus footer headings, table accessibility and a
-2,500-opening-tag limit on all HTML pages. --strict-seo is accepted for compatibility.
+The SEO and accessibility checks always run; they are not opt-in. --strict-seo is accepted only
+so older invocations keep working. They enforce social metadata, dates and FAQ schema on
+indexable pages, plus footer headings, table accessibility and a 2,500-opening-tag limit on all
+HTML pages.
+
+Date semantics (date policy in .github/docs/CHANGELOG.md):
+  - dateModified on the page node (WebPage, TechArticle, ...) is the date of the last significant
+    revision of the page's visible content. A page has exactly one, and its sitemap <lastmod>
+    equals it. Dataset nodes keep their own dataset-specific dates and are not compared.
+  - the #content-byline <time> is the "Last reviewed" (source-check) date. It may be older than
+    dateModified, never later. datePublished may not be later than dateModified.
+  - no page date or <lastmod> may be in the future (one day of time-zone slack).
+  - with --baseline-ref REF (a git ref such as origin/main) or --baseline-sitemap FILE, no
+    <lastmod> may move backwards from the baseline sitemap's value for the same <loc>.
 """
 import argparse
 import json
@@ -42,7 +54,8 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
-from datetime import date as _date
+import subprocess
+from datetime import date as _date, timedelta
 from xml.etree import ElementTree
 
 SITE = 'https://demandrange.com'
@@ -278,7 +291,86 @@ class StrictPage(Page):
                 break
 
 
-def strict_seo_problems(page, nodes, indexable, lastmod):
+def _page_dates(nodes, field):
+    return {node[field].strip() for node, _ in nodes
+            if (_types(node) & PAGE_DATE_TYPES) and isinstance(node.get(field), str) and node[field].strip()}
+
+
+def date_problems(page, nodes, lastmod, today=None):
+    """Date semantics for an indexable page (see the module docstring)."""
+    latest = (today or _date.today()) + timedelta(days=1)
+    problems = []
+
+    def future(label, value):
+        if _date.fromisoformat(value) > latest:
+            problems.append(f'{label} {value} is in the future')
+
+    dates = _page_dates(nodes, 'dateModified')
+    if not dates:
+        problems.append('missing dateModified in JSON-LD')
+    elif len(dates) > 1:
+        problems.append(f'conflicting JSON-LD dateModified values {", ".join(sorted(dates))} (expected one)')
+    for d in sorted(dates):
+        if not _valid_iso_date(d):
+            problems.append(f'invalid JSON-LD dateModified {d!r} (expected YYYY-MM-DD)')
+        else:
+            future('JSON-LD dateModified', d)
+    modified = next(iter(dates)) if len(dates) == 1 and _valid_iso_date(next(iter(dates))) else None
+    if not lastmod:
+        problems.append('missing sitemap <lastmod>')
+    elif not _valid_iso_date(lastmod):
+        problems.append(f'invalid sitemap <lastmod> {lastmod!r} (expected YYYY-MM-DD)')
+    elif dates and lastmod not in dates:
+        problems.append(f'JSON-LD dateModified {", ".join(sorted(dates))} does not match sitemap <lastmod> {lastmod}')
+    elif not dates:
+        future('sitemap <lastmod>', lastmod)
+    for d in sorted(_page_dates(nodes, 'datePublished')):
+        if not _valid_iso_date(d):
+            problems.append(f'invalid JSON-LD datePublished {d!r} (expected YYYY-MM-DD)')
+        elif modified and d > modified:
+            problems.append(f'JSON-LD datePublished {d} is later than dateModified {modified}')
+        else:
+            future('JSON-LD datePublished', d)
+    for d in page.byline_dates:
+        if not _valid_iso_date(d):
+            problems.append(f'invalid #content-byline <time> datetime {d!r} (expected YYYY-MM-DD)')
+        elif modified and d > modified:
+            problems.append(f'#content-byline <time> datetime {d!r} (last reviewed) is later than '
+                            f'the page dateModified {modified}')
+        else:
+            future('#content-byline <time> datetime', d)
+    return problems
+
+
+def sitemap_lastmods(xml):
+    """{loc: lastmod} from sitemap XML text. Raises ElementTree.ParseError on invalid XML."""
+    root = ElementTree.fromstring(xml)
+    return {entry.findtext('{*}loc', '').strip(): entry.findtext('{*}lastmod', '').strip()
+            for entry in root.findall('{*}url')}
+
+
+def regression_problems(current, baseline):
+    """<lastmod> values that moved backwards for a <loc> listed in both sitemaps."""
+    problems = []
+    for loc, new in sorted(current.items()):
+        old = baseline.get(loc, '')
+        if _valid_iso_date(old) and _valid_iso_date(new) and new < old:
+            problems.append(f'sitemap.xml: <lastmod> for {loc} moved backwards from {old} (baseline) to {new}')
+    return problems
+
+
+def read_baseline(root, ref=None, path=None):
+    """Baseline sitemap text from a file, or from `git show REF:sitemap.xml` run in the site root."""
+    if path:
+        return Path(path).read_text(encoding='utf-8')
+    result = subprocess.run(['git', '-C', str(root), 'show', f'{ref}:sitemap.xml'],
+                            capture_output=True, text=True, encoding='utf-8')
+    if result.returncode:
+        raise SystemExit(f'site_checks: cannot read baseline sitemap at {ref}: {result.stderr.strip()}')
+    return result.stdout
+
+
+def strict_seo_problems(page, nodes, indexable, lastmod, today=None):
     problems = [f'<h2> inside <footer> at line {line}' for line in page.footer_h2_lines]
     for table in page.tables:
         has_caption = bool(''.join(table.caption_parts).strip())
@@ -296,24 +388,7 @@ def strict_seo_problems(page, nodes, indexable, lastmod):
         if field not in page.social_fields:
             problems.append(f'missing social metadata {field}')
 
-    dates = {node['dateModified'].strip() for node, _ in nodes
-             if (_types(node) & PAGE_DATE_TYPES)
-             and isinstance(node.get('dateModified'), str) and node['dateModified'].strip()}
-    if not dates:
-        problems.append('missing dateModified in JSON-LD')
-    else:
-        for d in sorted(dates):
-            if not _valid_iso_date(d):
-                problems.append(f'invalid JSON-LD dateModified {d!r} (expected YYYY-MM-DD)')
-    if not lastmod:
-        problems.append('missing sitemap <lastmod>')
-    elif not _valid_iso_date(lastmod):
-        problems.append(f'invalid sitemap <lastmod> {lastmod!r} (expected YYYY-MM-DD)')
-    elif dates and lastmod not in dates:
-        problems.append(f'JSON-LD dateModified {", ".join(sorted(dates))} does not match sitemap <lastmod> {lastmod}')
-    for date in page.byline_dates:
-        if not _valid_iso_date(date) or date not in dates or (lastmod and date != lastmod):
-            problems.append(f'#content-byline <time> datetime {date!r} does not match the page dateModified')
+    problems.extend(date_problems(page, nodes, lastmod, today))
 
     has_faq_heading = any('frequently asked questions' in ' '.join(''.join(parts).casefold().split())
                           for parts in page.h2s)
@@ -347,10 +422,13 @@ def resolve(root, files, base_rel, url):
     return None, parts.fragment
 
 
-def main(argv):
+def main(argv, today=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('site_root', nargs='?', default='.', help='site output directory')
     parser.add_argument('--strict-seo', action='store_true', help='compatibility flag (SEO and accessibility checks always run)')
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument('--baseline-ref', help='git ref whose sitemap.xml no <lastmod> may move backwards from')
+    baseline.add_argument('--baseline-sitemap', help='baseline sitemap.xml file (same rule as --baseline-ref)')
     args = parser.parse_args(argv[1:])
     root = Path(args.site_root).resolve()
     fails = []
@@ -473,12 +551,19 @@ def main(argv):
                 lastmod = entry.findtext('{*}lastmod', '').strip()
                 if loc and target in indexable:
                     lastmods[target] = lastmod
+            if args.baseline_ref or args.baseline_sitemap:
+                try:
+                    base = sitemap_lastmods(read_baseline(root, args.baseline_ref, args.baseline_sitemap))
+                except ElementTree.ParseError as e:
+                    fails.append(f'baseline sitemap.xml: invalid XML ({e})')
+                else:
+                    fails.extend(regression_problems(sitemap_lastmods(sitemap), base))
 
     # 7. structured data and per-page SEO and accessibility checks
     for rel, (pg, _) in pages.items():
         nodes, problems = _read_json_ld(''.join(parts) for parts in pg.json_ld)
         problems.extend(_dataset_fields_problems(nodes))
-        problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel)))
+        problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel), today))
         for problem in problems:
             fails.append(f'{rel}: {problem}')
 
