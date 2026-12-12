@@ -125,10 +125,13 @@ class PilotIntake(unittest.TestCase):
             d, _ = parse(p)
             for href, contextual in d.links:
                 m = LINK.match(href)
-                if not (m and contextual and m.group(1)):
+                if not (m and contextual):
+                    continue
+                if not m.group(1):
+                    bad.append('%s: contextual quote link needs an asset_ref' % p.name)
                     continue
                 q = dict(x.split('=', 1) for x in m.group(1).replace('&amp;', '&').split('&') if '=' in x)
-                if q.get('asset_ref', p.stem) != p.stem:
+                if q.get('asset_ref') != p.stem:
                     bad.append('%s: asset_ref %s' % (p.name, q.get('asset_ref')))
                 if q.get('campaign_ref', CAMPAIGN) != CAMPAIGN:
                     bad.append('%s: campaign_ref %s' % (p.name, q.get('campaign_ref')))
