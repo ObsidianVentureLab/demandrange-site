@@ -355,6 +355,12 @@ class RepositoryDates(unittest.TestCase):
             status = site_checks.main(['site_checks.py', str(REPO), *flags])
         return status, out.getvalue()
 
+    def test_explicit_blank_baseline_fails(self):
+        import contextlib
+        for flag in ('--baseline-ref', '--baseline-sitemap'):
+            with self.subTest(flag=flag), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.run_checks(flag, ' ')
+
     def test_repository_dates_pass(self):
         status, output = self.run_checks()
         self.assertNotIn('dateModified', output)
@@ -368,6 +374,7 @@ class RepositoryDates(unittest.TestCase):
                                    capture_output=True)
             if found.returncode == 0:
                 status, output = self.run_checks('--baseline-ref', ref)
+                self.assertEqual(status, 0, output)
                 self.assertNotIn('moved backwards', output)
                 return
         self.skipTest('no main ref in this checkout')

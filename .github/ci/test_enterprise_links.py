@@ -12,7 +12,7 @@ from the published CSV when it is opened or linked to. These tests pin what that
     the earlier tables. The digests below were taken from main at 80e8077, before the tables were
     cut; a Python reference renderer, the static EU-27 table and the browser renderer all have to
     reproduce them. If the CSV is corrected on purpose, update the digests and say why;
-  * links from other pages into this one resolve, either to a static id or to a lazy row id;
+  * links from other pages into this one resolve, to a static id for no-script readers;
   * with Chrome and Node 22+ available (skipped, with a notice, otherwise) a real browser opens
     representative links, follows back/forward, and survives a failed CSV request.
 
@@ -224,7 +224,7 @@ class RowAndCaptionIds(unittest.TestCase):
         self.assertTrue((REPO / browser['data-csv']).is_file())
         status = next(a for t, a in self.page.tags if a.get('id') == 'country-status')
         self.assertEqual(status.get('role'), 'status')
-        self.assertIn('<noscript>', self.text)  # no-script fallback stays
+        self.assertEqual(self.text.count('For offline access, filter the '), 27)
 
     def test_in_page_fragment_links_resolve_statically(self):
         ids = set(self.page.ids)
@@ -480,17 +480,25 @@ const results = {};
   await send('Network.setBlockedURLs', { urls: ['*enterprises-by-country-nace-2024.csv'] });
   await open('#fr-c25');
   await until('!!document.querySelector("#country-fr-panel .country-retry")', 'error message with retry');
+  await until('document.activeElement.matches("#country-fr-panel .country-retry") && document.activeElement.getBoundingClientRect().top < innerHeight && document.activeElement.getBoundingClientRect().top >= 0', 'retry button visible with focus');
+  results.retryFocus = await ev('document.activeElement.matches("#country-fr-panel .country-retry")');
   results.failed = { text: await ev('document.getElementById("country-fr-panel").textContent'), status: await ev('document.getElementById("country-status").textContent'),
     link: await ev('document.querySelector("#country-fr-panel a[download]").getAttribute("href")'), busy: await ev('document.getElementById("country-fr-panel").getAttribute("aria-busy")') };
   await send('Network.setBlockedURLs', { urls: [] });
   await ev('document.querySelector("#country-fr-panel .country-retry").click()');
   await until('document.querySelectorAll("#country-fr-panel tbody tr").length === 31', 'retry works');
-  results.retried = true;
+  await until(visible('fr-c25'), 'retried row in view');
+  results.retryStatus = await ev('document.getElementById("country-status").textContent');
+  results.retried = await ev(rowState('fr-c25'));
 
   process.stdout.write(JSON.stringify(results));
   process.exit(0);
 })().catch(e => { process.stdout.write(JSON.stringify({ error: String(e && e.stack || e) })); process.exit(1); });
 '''
+
+
+if os.environ.get('REQUIRE_TABLE_BROWSER') == '1' and not (find_chrome() and node_has_websocket()):
+    raise RuntimeError('Table navigation tests require Chrome and a Node runtime with WebSocket support')
 
 
 @unittest.skipUnless(find_chrome() and node_has_websocket(),
@@ -505,14 +513,19 @@ class RealBrowser(unittest.TestCase):
         cls.addClassCleanup(cls.server.shutdown)
         cls.profile = tempfile.mkdtemp(prefix='dr-chrome-')
         cls.addClassCleanup(shutil.rmtree, cls.profile, ignore_errors=True)
+        log = tempfile.TemporaryFile()
+        cls.addClassCleanup(log.close)
         cls.chrome = subprocess.Popen(
-            [find_chrome(), '--headless=new', '--disable-gpu', '--no-first-run',
+            [find_chrome(), '--headless=new', '--disable-dev-shm-usage', '--disable-gpu', '--no-first-run',
              '--remote-debugging-port=0', f'--user-data-dir={cls.profile}', '--disable-extensions', 'about:blank'],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stdout=subprocess.DEVNULL, stderr=log)
         cls.addClassCleanup(cls.chrome.wait, timeout=10)
         cls.addClassCleanup(cls.chrome.kill)
         port_file = Path(cls.profile) / 'DevToolsActivePort'
         for _ in range(200):
+            if cls.chrome.poll() is not None:
+                log.seek(0)
+                raise RuntimeError('Chrome exited during startup: ' + log.read(1400).decode(errors='replace'))
             if port_file.is_file() and len(port_file.read_text().split()) >= 2:
                 break
             threading.Event().wait(0.1)
@@ -588,7 +601,10 @@ class RealBrowser(unittest.TestCase):
         self.assertIn('could not be loaded', r['status'])
         self.assertEqual(r['link'], CSV_NAME)
         self.assertIsNone(r['busy'])
-        self.assertTrue(self.results['retried'])
+        self.assertTrue(self.results['retryFocus'])
+        self.assertTrue(self.results['retried']['focused'])
+        self.assertTrue(self.results['retried']['target'])
+        self.assertIn('31 activity rows loaded', self.results['retryStatus'])
 
 
 if __name__ == '__main__':
