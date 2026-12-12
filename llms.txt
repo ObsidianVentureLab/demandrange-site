@@ -27,6 +27,7 @@ Key facts:
 
 - [Sample account research and template](https://demandrange.com/sample-account-research): a real EPA facility-evidence demonstration plus fictional fit and rejection examples
 - [Fictional opportunity brief](https://demandrange.com/sample-opportunity): shows evidence, interpretation and unknowns
+- [European Water Watch sample](https://demandrange.com/european-water-watch-sample) shows eight pump procurement routes in England and Wales and the Netherlands, with dated sources and a downloadable CSV.
 
 ## Guides for industrial sales teams
 
@@ -68,6 +69,7 @@ Key facts:
 - [UK public tenders for industrial suppliers](https://demandrange.com/uk-public-tenders-industrial-suppliers): Find a Tender vs Contracts Finder under the Procurement Act 2023, and which notices matter
 - [UK water industry supplier research (AMP8)](https://demandrange.com/uk-water-industry-supplier-research): Ofwat's PR24 final determinations, water companies, framework contractors and DPC routes in England and Wales for 2025–2030
 - [EU wastewater treatment plant research](https://demandrange.com/eu-wastewater-treatment-plant-research): How to use EEA UWWTD reported data (data call 2023, final public version, October 2025) to research urban wastewater plants by country, capacity and load
+- [EU wastewater directive transposition tracker](https://demandrange.com/eu-uwwtd-transposition-tracker): Directive (EU) 2024/3019 deadlines and the reported EEA wastewater plant baseline for all 27 EU member states
 - [NACE Rev. 2.1 codes for industrial account lists](https://demandrange.com/nace-rev-2-1-industrial-account-lists): the manufacturing (Section C) classes that changed, how to map Rev. 2 codes and how to recode an existing target list, including UK and Irish lists
 - [EU Industrial Emissions Portal for account research](https://demandrange.com/eu-industrial-emissions-portal-research): how to use the EEA's EU-wide facility data to find large industrial sites by country and activity and turn them into an account list
 - [EU ETS installations for account research](https://demandrange.com/eu-ets-installation-account-research): Use EU and UK ETS registry files to find plants with verified emissions: installation counts by country and activity, and what a listing can prove
