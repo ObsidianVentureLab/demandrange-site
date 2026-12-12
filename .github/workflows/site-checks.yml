@@ -55,6 +55,9 @@ jobs:
       - name: Enterprise table data, navigation and legacy links
         run: python -B .github/ci/test_enterprise_links.py
 
+      - name: Pilot enquiry fields, attribution and fallback
+        run: python -B .github/ci/test_pilot_intake.py .
+
       - name: Strict qa_post (F15)
         run: python -B .github/ci/qa_post.py .
 
