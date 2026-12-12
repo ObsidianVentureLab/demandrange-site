@@ -107,10 +107,23 @@ class PilotIntake(unittest.TestCase):
     def test_panel_and_fallbacks(self):
         self.assertEqual(self.html.count('id="pilot-enquiry"'), 1)
         self.assertEqual(len(re.findall(r'data-pilot-mailto', self.html)), 2)
-        self.assertIn('href="#quote-form"', self.html)
+        self.assertIn('href="#stage-contact">Go to the enquiry form', self.html)
+        self.assertIn('id="stage-contact"', self.html)
         self.assertIn('id="quote-form"', self.html)
         self.assertEqual(self.html.count('pilot-intake.js'), 1)
         self.assertRegex(self.html, r"/\^\[A-Za-z0-9\._-\]\{1,64\}\$/\.test\(raw\)\?raw:''")
+
+    def test_uninitialised_form_offers_email_instead(self):
+        for name in ('quote-entry', 'pilot-jump', 'pilot-steps'):
+            self.assertIn('id="' + name + '" hidden>', self.html)
+        self.assertIn('id="quote-email-fallback">', self.html)
+        fallback = self.html.split('id="quote-email-fallback">', 1)[1].split('</div>', 1)[0]
+        self.assertIn('href="mailto:partners@demandrange.com"', fallback)
+        self.assertIn('href="#pilot-email"', fallback)
+        reveal = self.html.index("['quote-entry','pilot-jump','pilot-steps']")
+        for init in ('token.value=', 'loadField.value=', "form.addEventListener('submit'"):
+            self.assertLess(self.html.index(init), reveal)
+        self.assertIn("document.getElementById(id).hidden=false", self.html[reveal:])
 
     def test_script_hygiene(self):
         for banned in BANNED_JS:

@@ -1,11 +1,11 @@
 /* Demand Range: European Water Watch pilot enquiry helper for /request-a-quote.
  *
- * Progressive enhancement only. The page, its form and the email fallback work
- * with this file absent or JavaScript off. This file:
+ * Progressive enhancement only. The form works without this helper. If JavaScript is off,
+ * the page offers email instead. This file:
  *   - reads the two attribution references already validated into the form's
  *     hidden fields (it re-validates them itself and never repairs a value);
  *   - when campaign_ref is exactly "water-watch-pilot", or the visitor presses
- *     "Compact pilot view", shortens the reading before the form;
+ *     "Switch to pilot enquiry", shows the pilot introduction and tags the enquiry;
  *   - adds one button that, only when pressed, ticks United Kingdom and EU and
  *     fills "Specific countries" if it is empty;
  *   - adds the page reference to the email-fallback body, where the visitor can
@@ -125,6 +125,7 @@
       say('The region options could not be found. Please choose them by hand in the form.');
       return;
     }
+    if (!main.classList.contains('pilot-mode')) { setCompact(true, false); }
     var plan = planRegionSelection({ ukChecked: uk.checked, euChecked: eu.checked, countries: countries.value });
     if (plan.tickUK) { tick(uk); }
     if (plan.tickEU) { tick(eu); }
@@ -144,11 +145,13 @@
     main.classList.toggle('pilot-mode', on);
     if (h1) { h1.textContent = on ? PILOT_H1 : original.h1; }
     if (label) { label.textContent = on ? PILOT_LABEL : original.label; }
-    if (toggle) { toggle.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    if (toggle) { toggle.textContent = on ? 'Switch to general enquiry' : 'Switch to pilot enquiry'; }
+    // A deliberate switch changes the enquiry type, never the visitor's selections.
+    form.elements.campaign_ref.value = on ? CAMPAIGN : (isPilotCampaign(refs.campaign_ref) ? '' : refs.campaign_ref);
     if (on) { openChoices(); }
     if (announce) {
-      say(on ? 'Compact pilot view on. The general introduction is hidden and the form choices are open.'
-             : 'Full enquiry page shown.');
+      say(on ? 'Pilot enquiry selected. Your existing answers are unchanged.'
+             : 'General enquiry selected. Check your regions and other answers before sending.');
     }
   }
 
@@ -156,7 +159,7 @@
     var help = document.createElement('p');
     help.className = 'pilot-help';
     help.id = 'pilot-apply-help';
-    help.textContent = 'These buttons only act when you press them. Nothing is chosen for you otherwise.';
+    help.textContent = 'Selecting the pilot regions switches to a pilot enquiry. Switching back to a general enquiry keeps your answers.';
 
     var apply = document.createElement('button');
     apply.type = 'button';
@@ -168,11 +171,10 @@
     toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'btn btn-secondary pilot-btn';
-    toggle.textContent = 'Compact pilot view';
-    toggle.setAttribute('aria-pressed', 'false');
+    toggle.textContent = 'Switch to pilot enquiry';
     toggle.setAttribute('aria-describedby', 'pilot-apply-help');
     toggle.addEventListener('click', function () {
-      setCompact(toggle.getAttribute('aria-pressed') !== 'true', true);
+      setCompact(!main.classList.contains('pilot-mode'), true);
     });
 
     tools.appendChild(apply);
@@ -181,7 +183,7 @@
   }
 
   panel.querySelectorAll('a[data-pilot-mailto]').forEach(function (a) {
-    a.setAttribute('href', withReference(a.getAttribute('href'), refs));
+    a.setAttribute('href', withReference(a.getAttribute('href'), { campaign_ref: CAMPAIGN, asset_ref: refs.asset_ref }));
   });
 
   if (isPilotCampaign(refs.campaign_ref)) { setCompact(true, false); }
