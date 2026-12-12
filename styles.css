@@ -553,7 +553,8 @@ blockquote { overflow-wrap: anywhere; }
 /* EU enterprises page: member-state tables open on demand (enterprise-tables.js) */
 #full-data-table .country-detail{border-top:1px solid var(--line)}
 #full-data-table .country-detail:last-child{border-bottom:1px solid var(--line)}
-#full-data-table .country-detail summary{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;cursor:pointer;list-style:none}
+#full-data-table .country-retry{scroll-margin-top:160px}
+#full-data-table .country-detail summary{scroll-margin-top:100px;display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;cursor:pointer;list-style:none}
 #full-data-table .country-detail summary::-webkit-details-marker{display:none}
 #full-data-table .country-detail summary::before{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg)}
 #full-data-table .country-detail[open] summary::before{transform:rotate(45deg)}

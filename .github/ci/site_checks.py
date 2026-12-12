@@ -430,6 +430,8 @@ def main(argv, today=None):
     baseline.add_argument('--baseline-ref', help='git ref whose sitemap.xml no <lastmod> may move backwards from')
     baseline.add_argument('--baseline-sitemap', help='baseline sitemap.xml file (same rule as --baseline-ref)')
     args = parser.parse_args(argv[1:])
+    if any(v is not None and not v.strip() for v in (args.baseline_ref, args.baseline_sitemap)):
+        parser.error('baseline reference or path must not be empty')
     root = Path(args.site_root).resolve()
     fails = []
     files = {}

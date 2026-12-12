@@ -223,7 +223,7 @@
         panel.removeAttribute('aria-busy');
         panel.innerHTML = '<p class="country-error">The ' + esc(name) + ' rows could not be loaded. ' +
           '<button type="button" class="country-retry" data-retry="' + key + '">Try again</button> or ' +
-          '<a download href="' + esc(csvUrl) + '">download the CSV</a> and filter <code>country_code</code> to <code>' +
+          '<a download href="' + esc(csvUrl).replace(/"/g, '&quot;') + '">download the CSV</a> and filter <code>country_code</code> to <code>' +
           esc(d.getAttribute('data-country')) + '</code>.</p>';
         say('The ' + name + ' rows could not be loaded.');
         return false;
@@ -261,10 +261,15 @@
       }
       d = details[info.slug];
       d.open = true;
-      load(info.slug).then(function () {
-        if (mine !== token) { return; }
+      if (panelOf(d).getAttribute('data-state') === 'ready') { say(''); }
+      load(info.slug).then(function (ok) {
+        if (mine !== token || !d.open) { return; }
+        if (!ok) {
+          reveal(panelOf(d).querySelector('.country-retry'), 'retry', d);
+          return;
+        }
         el = doc.getElementById(id);
-        if (el) { reveal(el, info.kind, d); say(''); }
+        if (el) { reveal(el, info.kind, d); }
         else if (panelOf(d).getAttribute('data-state') === 'ready') {
           reveal(d.querySelector('summary') || d, 'country', d);
           say('There is no row "' + id + '" in the ' + (d.getAttribute('data-name') || '') + ' table.');
@@ -285,15 +290,30 @@
       var d = ev.target, key;
       if (!d || !d.getAttribute || !d.hasAttribute('data-country') || !d.open) { return; }
       key = slug(d.getAttribute('data-country'));
+      if (hashTargets(key)) {
+        if (!panelOf(d).hasAttribute('data-state')) { load(key); }
+        return;
+      }
+      token++;
+      mark(null);
       load(key);
-      if (!hashTargets(key) && win.history && win.history.replaceState) {
+      if (win.history && win.history.replaceState) {
         try { win.history.replaceState(win.history.state, '', win.location.pathname + win.location.search + '#country-' + key); } catch (e) { /* keep the page usable */ }
       }
     }, true);
 
     wrap.addEventListener('click', function (ev) {
       var t = ev.target;
-      if (t && t.getAttribute && t.getAttribute('data-retry')) { load(t.getAttribute('data-retry')); }
+      var key = t && t.getAttribute && t.getAttribute('data-retry');
+      if (!key) { return; }
+      var d = details[key], panel = panelOf(d);
+      d.querySelector('summary').focus({ preventScroll: true });
+      if (hashTargets(key)) { handleHash(); return; }
+      var mine = ++token;
+      load(key).then(function (ok) {
+        if (mine !== token || !d.open) { return; }
+        reveal(panel.querySelector(ok ? '.table-wrap' : '.country-retry'), 'retry', d);
+      });
     });
 
     // A link to the hash that is already current fires no hashchange; re-run it.
