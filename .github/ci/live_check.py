@@ -4,8 +4,8 @@
 
 Read-only GETs against our own site, nothing else:
   1. each page in PAGES returns HTTP 200 (redirects followed, final URL must stay on --base host);
-  2. the live /sitemap.xml is byte-identical (sha256) to sitemap.xml in the checked-out main,
-     i.e. GitHub Pages is serving what main says it should;
+  2. the live /sitemap.xml matches sitemap.xml in the checked-out main (SHA-256 after
+     normalizing CRLF to LF);
   3. the TLS certificate for the --base host is valid for at least --min-cert-days more days.
 
 Prints one line per check and exits 0 (all pass) or 1 (any failure), so a failed scheduled run
@@ -85,11 +85,11 @@ def check_sitemap(base, repo, fetcher=fetch, sleep=RETRY_SLEEP):
     local = Path(repo) / 'sitemap.xml'
     if not local.is_file():
         return False, f'sitemap: no sitemap.xml in {repo}'
-    want = hashlib.sha256(local.read_bytes()).hexdigest()
+    want = hashlib.sha256(local.read_bytes().replace(b'\r\n', b'\n')).hexdigest()
     status, body, err = fetch_retry(base.rstrip('/') + '/sitemap.xml', fetcher, sleep=sleep)
     if status != 200:
         return False, f'sitemap: live fetch failed ({status if status is not None else err})'
-    got = hashlib.sha256(body).hexdigest()
+    got = hashlib.sha256(body.replace(b'\r\n', b'\n')).hexdigest()
     if got != want:
         return False, f'sitemap: live {got[:8]} != main {want[:8]} (Pages not serving main, or a deploy is in flight)'
     return True, f'sitemap: live == main ({want[:8]})'

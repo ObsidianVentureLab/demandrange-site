@@ -1,10 +1,13 @@
 # Changelog
 
-What changed on demandrange.com and in this repository's CI, newest first. One entry per merged pull request to `main` (merging is the deploy, ADR 0001). Dates are merge dates (UTC). The short sha is the merge commit on `main`.
+What changed on demandrange.com and in this repository's CI, newest first. Related pull requests are grouped by release. Dates are merge dates in UTC. Short SHAs identify commits on `main`, whose merges deploy the site (ADR 0001).
 
 Started on 2026-11-04. Entries before r20 are summarised from the merged pull-request titles, so they are less detailed.
 
-## Unreleased (open pull requests, not live)
+## Unreleased
+- **Enterprise data guide (12 December 2026).** The EU summary and aggregate stay available in HTML. Opening a country or following a saved row link loads the national table from the same CSV available for download. Without JavaScript, readers can still use the CSV. CI checks the original 868 rows and 28 captions. The guide revision date reflects this later change.
+- **CI** always runs the SEO and accessibility checks: social metadata, page dates, footer headings, table accessibility, FAQ schema and page size. They are not opt-in. `--strict-seo` is still accepted so older commands keep working, but it changes nothing. The live sitemap check ignores CRLF/LF differences. Served-asset tests cover public JavaScript and web manifests alongside the existing publication safeguards.
+- **Page dates (#215).** Each page's JSON-LD `dateModified` and its sitemap `<lastmod>` are now the date of the page's last significant content revision. Before this fix, 103 sitemap dates had been set back to the "Last reviewed" date, even on pages that changed substantively on 2026-12-10. Policy: take the later of the page's `<lastmod>` on `main` and 2026-12-10, but use 2026-12-10 only if at least 10 words of visible `<main>` text changed (navigation, breadcrumbs, scripts and the byline do not count). Under this rule, 107 pages move to 2026-12-10. Ten pages keep their `main` date: eight with no text change and two that only gained a "Short answer:" label. The "Last reviewed" byline, `datePublished` and Dataset dates are unchanged. `site_checks.py` now allows the byline date to be earlier than `dateModified` (never later). It also requires one `dateModified` per page, a `datePublished` no later than `dateModified`, and no future dates. With `--baseline-ref`/`--baseline-sitemap`, it fails any `<lastmod>` that moves backwards.
 - **Privacy notice 2026-11-06-v1** (#79, draft, gated):
   - one lawful basis per purpose;
   - named service providers and a definite transfer mechanism;
@@ -12,14 +15,40 @@ Started on 2026-11-04. Entries before r20 are summarised from the merged pull-re
   - discloses the Google-hosted form confirmation page.
 
   Merge only after the quote backend that accepts version `2026-11-06-v1` is deployed and the retention job is enabled.
-- **Licence attribution and NACE edition** (#81):
-  - the four pages that reuse Crown copyright material under the Open Government Licence now link to it;
-  - data.gov.ie licence links point at its licence page (`/pages/opendatalicence`) on three pages;
-  - the UK SIC CSV ships with a source and licence note (`uk-sic-2007-manufacturing-codes-README.csv`);
-  - the EU dataset page, its README, llms.txt and the main 2024 statements on five other pages name the classification, NACE Rev. 2, so they are not read as Rev. 2.1 (every page already named it in its sources);
-  - the SIC CSV is released under CC BY 4.0, like the EU dataset;
-  - a site-checks rule (8) that keeps these in place. The off-repo generator must carry the same text (pages and llms.txt), or a regenerated page fails CI.
 - **Quote-form handler fix** (#56, on a source branch): the handler and schema accept the live form's regions `IE`/`UK`/`EU`. Live only once Sean redeploys the Apps Script (ADR 0002).
+
+## 2026-12-04
+
+- Added visible breadcrumb trails to 116 pages and the 404 page (#214, `80e8077`).
+- Revised the energy-audit and EU wastewater research introductions to answer the reader's question first. Updated Finland coverage in Nordic supplier research and the source-check date on the UK water page (#210–#213).
+
+## 2026-12-02 to 2026-12-03
+
+- Added the Ofwat AMP8 final determination section to UK water supplier research and shortened its section label (#205, #207).
+- Improved keyboard focus contrast in the footer. Added links to the country hub and sales resources and retitled five pages (#206, #208, #209).
+
+## 2026-12-01
+
+- Published the country research and manufacturing data guides hubs, added 185 contextual cross-links and followed up with more inbound hub links. Aligned `llms.txt` with the sitemap and filled gaps in structured-data and sitemap dates (#192, #193, #195, #199, #200, #204).
+- Rewrote titles and descriptions on seven pages already appearing on page one in Search Console. Revised CPV and EPC/EPCM introductions, clarified eTenders licensing and added CSO division counts to the Irish NACE page (#194, #197, #198, #203).
+- Added suggested citations and Dataset structured data to research guides, plus suggested citations on 18 worksheet pages. Refreshed UK SIC against the 30 November ONS correspondence table and added a citation and Dataset metadata (#196, #201, #202).
+
+## 2026-11-23 to 2026-11-27
+
+- Published EU Prodcom and industrial energy-use guides and refreshed manufacturing GVA and sourcing on France, UK water and EPC pages. Refined the public tenders, emissions, pharma and other research guides and updated their FAQs and discovery links (#136, #155–#172).
+- Published the Next-20 guides in four waves, ending with business electricity prices and Ireland's e-invoicing mandate. Added internal links and corrected Eurostat flag casing and process wording (#173–#182).
+- Published 20 Round 3 guides covering country research, manufacturing indicators and account signals such as state aid, insolvency and decarbonisation grants. Added hub and `llms.txt` links and fixed nested source links and wording (#183–#191).
+
+## 2026-11-09 to 2026-11-10
+
+- Updated About and industrial lead research FAQs. Released 23 reviewed content packs covering source interpretation, classification, sourcing and page copy (#82, #84).
+- Published guides on EU manufacturing GVA, enterprise churn and purchases, emissions registers and EU ETS, UK manufacturing and Companies House, public tenders, project and investment signals, country research, and industrial sectors including wastewater and medical devices. Added cross-links and `llms.txt` entries for the new guides (#85–#154, grouped).
+- Added Dataset structured data to the churn guide, clarified its CSV timezone, updated the sample brief PDF and revised the TED tender and FAQ guidance (#94, #112, #152, #153).
+
+## 2026-11-06 to 2026-11-07
+
+- Recorded the 5 November deployment run and corrected ADR 0001 and the live-check comment (#80).
+- Added Open Government Licence and data.gov.ie attribution links, shipped a CC BY 4.0 UK SIC CSV licence sidecar and clarified NACE Rev. 2 on the EU dataset and related pages. Added a licence-attribution check to CI (#81, `bfb1851`).
 
 ## 2026-11-05: merge run (11 PRs, each pinned to its commit; main green and Pages deployed after each)
 - **ADR corrections** (#78, 22b638d8): ADR 0002 no longer claims the deployed handler's sha256 is recorded. ADR 0003 is accepted, with wider scope.

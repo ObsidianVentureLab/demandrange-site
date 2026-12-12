@@ -5,7 +5,7 @@ name: site-checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'seo-geo-*']
   push:
     branches: [main]
 
@@ -45,10 +45,32 @@ jobs:
         run: python -B .github/ci/served_guard.py .
 
       - name: Site checks (HTML, links, sitemap/llms, brand, stubs, served surface)
-        run: python -B .github/ci/site_checks.py .
+        env:
+          BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "${BASELINE_SHA}^{commit}" 2>/dev/null || [[ -z "$BASELINE_SHA" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" != push ]]; then
+              echo "::error::Missing pull request base commit"
+              exit 1
+            fi
+            echo "::warning::Previous push unavailable. Checking against the first parent."
+            BASELINE_SHA="$(git rev-parse --verify HEAD^1)"
+          fi
+          python -B .github/ci/site_checks.py --baseline-ref "$BASELINE_SHA" .
 
       - name: site_checks unit tests (JSON-LD Dataset fields)
         run: python -B .github/ci/test_site_checks.py
+
+      - name: Set up Node for table navigation tests
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Enterprise table data, navigation and legacy links
+        env:
+          REQUIRE_TABLE_BROWSER: '1'
+        run: python -B .github/ci/test_enterprise_links.py
 
       - name: Strict qa_post (F15)
         run: python -B .github/ci/qa_post.py .

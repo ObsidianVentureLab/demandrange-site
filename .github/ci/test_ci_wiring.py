@@ -46,8 +46,18 @@ class Workflow(unittest.TestCase):
         self.assertRegex(WORKFLOW, r'fetch-depth:\s*0')
 
     def test_runs_on_prs_and_pushes_to_main(self):
-        self.assertRegex(WORKFLOW, r'pull_request:\s*\n\s*branches:\s*\[main\]')
+        self.assertRegex(WORKFLOW, r"pull_request:\s*\n\s*branches:\s*\[main, 'seo-geo-\*'\]")
         self.assertRegex(WORKFLOW, r'push:\s*\n\s*branches:\s*\[main\]')
+
+    def test_sitemap_compares_to_pre_change_commit(self):
+        self.assertIn('BASELINE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}', WORKFLOW)
+        self.assertIn('git cat-file -e "${BASELINE_SHA}^{commit}"', WORKFLOW)
+        self.assertIn('python -B .github/ci/site_checks.py --baseline-ref "$BASELINE_SHA" .', WORKFLOW)
+
+    def test_country_links_are_checked(self):
+        self.assertIn("REQUIRE_TABLE_BROWSER: '1'", WORKFLOW)
+        self.assertRegex(WORKFLOW, r'actions/setup-node@[0-9a-f]{40}')
+        self.assertIn('run: python -B .github/ci/test_enterprise_links.py', WORKFLOW)
 
     def test_no_secrets_used(self):
         self.assertNotIn('secrets.', WORKFLOW)

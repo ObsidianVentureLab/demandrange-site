@@ -1,6 +1,7 @@
 """Output-only checks for the built Demand Range site (this repo holds built output only).
 
-    python -B .github/ci/site_checks.py [site-root]      (default: repo root)
+    python -B .github/ci/site_checks.py [--baseline-ref REF | --baseline-sitemap FILE] [site-root]
+                                                                        (default: repo root)
 
 Stdlib only, read-only. Exit 1 on any failure. Checks:
   1. HTML: every page parses, starts with <!doctype html>, has <html lang>, exactly one
@@ -28,14 +29,34 @@ Stdlib only, read-only. Exit 1 on any failure. Checks:
      (/pages/opendatalicence) and the CC BY 4.0 licence; and every served CSV that a README.csv
      note accompanies (<name>-README.csv) still exists, so the credit travels with the download.
 F15 ([data-f15] = 0, no F15-REVIEW-LINE) is checked separately by qa_post.py (strict, bs4).
+
+The SEO and accessibility checks always run; they are not opt-in. --strict-seo is accepted only
+so older invocations keep working. They enforce social metadata, dates and FAQ schema on
+indexable pages, plus footer headings, table accessibility and a 2,500-opening-tag limit on all
+HTML pages.
+
+Date semantics (date policy in .github/docs/CHANGELOG.md):
+  - dateModified on the page node (WebPage, TechArticle, ...) is the date of the last significant
+    revision of the page's visible content. A page has exactly one, and its sitemap <lastmod>
+    equals it. Dataset nodes keep their own dataset-specific dates and are not compared.
+  - the #content-byline <time> is the "Last reviewed" (source-check) date. It may be older than
+    dateModified, never later. datePublished may not be later than dateModified.
+  - no page date or <lastmod> may be in the future (one day of time-zone slack).
+  - with --baseline-ref REF (a git ref such as origin/main) or --baseline-sitemap FILE, no
+    <lastmod> may move backwards from the baseline sitemap's value for the same <loc>.
 """
+import argparse
 import json
 import re
 import sys
 import zipfile
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+import subprocess
+from datetime import date as _date, timedelta
+from xml.etree import ElementTree
 
 SITE = 'https://demandrange.com'
 STUBS = {
@@ -49,6 +70,24 @@ BRAND_BAD = re.compile(r'Demand(?:[._\-/\u00b7]|)Range|DEMAND(?:[._\-/\u00b7]|)R
 SKIP_SCHEMES = ('mailto:', 'tel:', 'javascript:', 'data:')
 LDJSON = re.compile(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.S | re.I)
 DATASET_DESC_LEN = (50, 5000)
+SOCIAL_FIELDS = ('twitter:title', 'twitter:description', 'twitter:image:alt', 'og:image:alt')
+DOM_LIMIT = 2500
+VOID_TAGS = frozenset('area base br col embed hr img input link meta param source track wbr'.split())
+TABLE_SCOPES = {'col', 'row', 'colgroup', 'rowgroup'}
+FAQ_TYPES = {'FAQPage', 'https://schema.org/FAQPage', 'http://schema.org/FAQPage'}
+_PAGE_BASE_TYPES = ('WebPage', 'AboutPage', 'ContactPage', 'CollectionPage', 'Article', 'TechArticle', 'NewsArticle', 'BlogPosting')
+PAGE_DATE_TYPES = {p + t for t in _PAGE_BASE_TYPES for p in ('', 'https://schema.org/', 'http://schema.org/')}
+ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def _valid_iso_date(value):
+    if not isinstance(value, str) or not ISO_DATE_RE.match(value):
+        return False
+    try:
+        _date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
 
 
 def _types(node):
@@ -91,37 +130,49 @@ def attribution_problems(html):
     return problems
 
 
-def dataset_problems(html):
-    """Problems with the JSON-LD in one page: unparseable blocks, and Dataset nodes at any depth
-    missing description (50-5000 chars), license or creator. Returns a list of strings."""
-    problems = []
+def _json_nodes(node, path):
+    if isinstance(node, list):
+        for i, item in enumerate(node):
+            yield from _json_nodes(item, f'{path}[{i}]')
+    elif isinstance(node, dict):
+        yield node, path
+        for key, value in node.items():
+            yield from _json_nodes(value, f'{path}.{key}')
 
-    def walk(node, path):
-        if isinstance(node, list):
-            for i, item in enumerate(node):
-                walk(item, f'{path}[{i}]')
-        elif isinstance(node, dict):
-            if 'Dataset' in _types(node):
-                label = f'Dataset {node.get("@id") or node.get("name") or path!r}'
-                desc = node.get('description')
-                lo, hi = DATASET_DESC_LEN
-                if not isinstance(desc, str) or not lo <= len(desc.strip()) <= hi:
-                    n = len(desc.strip()) if isinstance(desc, str) else 'missing'
-                    problems.append(f'{label} at {path}: description must be {lo}-{hi} chars (got {n})')
-                for field in ('license', 'creator'):
-                    if not _filled(node.get(field)):
-                        problems.append(f'{label} at {path}: missing {field}')
-            for k, v in node.items():
-                walk(v, f'{path}.{k}')
 
-    for i, block in enumerate(LDJSON.findall(html)):
+def _read_json_ld(blocks):
+    nodes, problems = [], []
+    for i, block in enumerate(blocks):
         try:
             data = json.loads(block)
         except ValueError as e:
             problems.append(f'ld+json block {i}: invalid JSON ({e})')
             continue
-        walk(data, f'ld[{i}]')
+        nodes.extend(_json_nodes(data, f'ld[{i}]'))
+    return nodes, problems
+
+
+def _dataset_fields_problems(nodes):
+    problems = []
+    for node, path in nodes:
+        if 'Dataset' not in _types(node):
+            continue
+        label = f'Dataset {node.get("@id") or node.get("name") or path!r}'
+        desc = node.get('description')
+        lo, hi = DATASET_DESC_LEN
+        if not isinstance(desc, str) or not lo <= len(desc.strip()) <= hi:
+            n = len(desc.strip()) if isinstance(desc, str) else 'missing'
+            problems.append(f'{label} at {path}: description must be {lo}-{hi} chars (got {n})')
+        for field in ('license', 'creator'):
+            if not _filled(node.get(field)):
+                problems.append(f'{label} at {path}: missing {field}')
     return problems
+
+
+def dataset_problems(html):
+    """Report unparseable JSON-LD and Dataset nodes missing description, license or creator."""
+    nodes, parse_problems = _read_json_ld(LDJSON.findall(html))
+    return parse_problems + _dataset_fields_problems(nodes)
 
 
 class Page(HTMLParser):
@@ -157,6 +208,195 @@ class Page(HTMLParser):
                     self.links.append(a[attr])
 
 
+@dataclass
+class Table:
+    line: int
+    has_aria_label: bool
+    labelledby_ids: list
+    caption_parts: list
+    has_th: bool = False
+    has_scoped_th: bool = False
+
+
+@dataclass
+class OpenElement:
+    tag: str
+    byline: bool
+    table: Table | None = None
+    text: list | None = None
+
+
+class StrictPage(Page):
+    CDATA_CONTENT_ELEMENTS = (*Page.CDATA_CONTENT_ELEMENTS, 'textarea', 'title')
+
+    def __init__(self):
+        super().__init__()
+        self.tag_count = 0
+        self.social_fields = set()
+        self.byline_dates = []
+        self.h2s = []
+        self.footer_h2_lines = []
+        self.tables = []
+        self.json_ld = []
+        self._open_elements = []
+
+    def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
+        self.tag_count += 1
+        a = {key: value or '' for key, value in attrs}
+        if tag == 'meta' and a.get('content', '').strip():
+            self.social_fields.update(a[attr].strip().lower() for attr in ('name', 'property') if attr in a)
+        if tag in VOID_TAGS:
+            return
+
+        element = OpenElement(tag, a.get('id') == 'content-byline')
+        if tag == 'time' and 'datetime' in a and any(parent.byline for parent in self._open_elements):
+            self.byline_dates.append(a['datetime'])
+        if tag == 'h2':
+            element.text = []
+            self.h2s.append(element.text)
+            if any(parent.tag == 'footer' for parent in self._open_elements):
+                self.footer_h2_lines.append(self.getpos()[0])
+        elif tag == 'table':
+            has_aria_label = bool(a.get('aria-label', '').strip())
+            labelledby_ids = a.get('aria-labelledby', '').split()
+            element.table = Table(self.getpos()[0], has_aria_label, labelledby_ids, [])
+            self.tables.append(element.table)
+        elif tag in ('caption', 'th'):
+            table = next((parent.table for parent in reversed(self._open_elements) if parent.table), None)
+            if table is not None:
+                if tag == 'caption':
+                    element.text = table.caption_parts
+                else:
+                    table.has_th = True
+                    if a.get('scope', '').strip().lower() in TABLE_SCOPES:
+                        table.has_scoped_th = True
+        elif tag == 'script' and a.get('type', '').strip().lower() == 'application/ld+json':
+            element.text = []
+            self.json_ld.append(element.text)
+        self._open_elements.append(element)
+
+    def handle_endtag(self, tag):
+        for i in range(len(self._open_elements) - 1, -1, -1):
+            if self._open_elements[i].tag == tag:
+                del self._open_elements[i:]
+                break
+
+    def handle_data(self, data):
+        for element in reversed(self._open_elements):
+            if element.text is not None:
+                element.text.append(data)
+                break
+            if element.tag in self.CDATA_CONTENT_ELEMENTS:
+                break
+
+
+def _page_dates(nodes, field):
+    return {node[field].strip() for node, _ in nodes
+            if (_types(node) & PAGE_DATE_TYPES) and isinstance(node.get(field), str) and node[field].strip()}
+
+
+def date_problems(page, nodes, lastmod, today=None):
+    """Date semantics for an indexable page (see the module docstring)."""
+    latest = (today or _date.today()) + timedelta(days=1)
+    problems = []
+
+    def future(label, value):
+        if _date.fromisoformat(value) > latest:
+            problems.append(f'{label} {value} is in the future')
+
+    dates = _page_dates(nodes, 'dateModified')
+    if not dates:
+        problems.append('missing dateModified in JSON-LD')
+    elif len(dates) > 1:
+        problems.append(f'conflicting JSON-LD dateModified values {", ".join(sorted(dates))} (expected one)')
+    for d in sorted(dates):
+        if not _valid_iso_date(d):
+            problems.append(f'invalid JSON-LD dateModified {d!r} (expected YYYY-MM-DD)')
+        else:
+            future('JSON-LD dateModified', d)
+    modified = next(iter(dates)) if len(dates) == 1 and _valid_iso_date(next(iter(dates))) else None
+    if not lastmod:
+        problems.append('missing sitemap <lastmod>')
+    elif not _valid_iso_date(lastmod):
+        problems.append(f'invalid sitemap <lastmod> {lastmod!r} (expected YYYY-MM-DD)')
+    elif dates and lastmod not in dates:
+        problems.append(f'JSON-LD dateModified {", ".join(sorted(dates))} does not match sitemap <lastmod> {lastmod}')
+    elif not dates:
+        future('sitemap <lastmod>', lastmod)
+    for d in sorted(_page_dates(nodes, 'datePublished')):
+        if not _valid_iso_date(d):
+            problems.append(f'invalid JSON-LD datePublished {d!r} (expected YYYY-MM-DD)')
+        elif modified and d > modified:
+            problems.append(f'JSON-LD datePublished {d} is later than dateModified {modified}')
+        else:
+            future('JSON-LD datePublished', d)
+    for d in page.byline_dates:
+        if not _valid_iso_date(d):
+            problems.append(f'invalid #content-byline <time> datetime {d!r} (expected YYYY-MM-DD)')
+        elif modified and d > modified:
+            problems.append(f'#content-byline <time> datetime {d!r} (last reviewed) is later than '
+                            f'the page dateModified {modified}')
+        else:
+            future('#content-byline <time> datetime', d)
+    return problems
+
+
+def sitemap_lastmods(xml):
+    """{loc: lastmod} from sitemap XML text. Raises ElementTree.ParseError on invalid XML."""
+    root = ElementTree.fromstring(xml)
+    return {entry.findtext('{*}loc', '').strip(): entry.findtext('{*}lastmod', '').strip()
+            for entry in root.findall('{*}url')}
+
+
+def regression_problems(current, baseline):
+    """<lastmod> values that moved backwards for a <loc> listed in both sitemaps."""
+    problems = []
+    for loc, new in sorted(current.items()):
+        old = baseline.get(loc, '')
+        if _valid_iso_date(old) and _valid_iso_date(new) and new < old:
+            problems.append(f'sitemap.xml: <lastmod> for {loc} moved backwards from {old} (baseline) to {new}')
+    return problems
+
+
+def read_baseline(root, ref=None, path=None):
+    """Baseline sitemap text from a file, or from `git show REF:sitemap.xml` run in the site root."""
+    if path:
+        return Path(path).read_text(encoding='utf-8')
+    result = subprocess.run(['git', '-C', str(root), 'show', f'{ref}:sitemap.xml'],
+                            capture_output=True, text=True, encoding='utf-8')
+    if result.returncode:
+        raise SystemExit(f'site_checks: cannot read baseline sitemap at {ref}: {result.stderr.strip()}')
+    return result.stdout
+
+
+def strict_seo_problems(page, nodes, indexable, lastmod, today=None):
+    problems = [f'<h2> inside <footer> at line {line}' for line in page.footer_h2_lines]
+    for table in page.tables:
+        has_caption = bool(''.join(table.caption_parts).strip())
+        has_labelledby = any(ref in page.ids for ref in table.labelledby_ids)
+        if not (table.has_aria_label or has_caption or has_labelledby):
+            problems.append(f'<table> at line {table.line} needs a <caption>, aria-label or aria-labelledby')
+        if table.has_th and not table.has_scoped_th:
+            problems.append(f'<table> at line {table.line} needs at least one <th> with a valid scope')
+    if page.tag_count > DOM_LIMIT:
+        problems.append(f'{page.tag_count:,} HTML opening tags exceed the {DOM_LIMIT:,} tag limit')
+    if not indexable:
+        return problems
+
+    for field in SOCIAL_FIELDS:
+        if field not in page.social_fields:
+            problems.append(f'missing social metadata {field}')
+
+    problems.extend(date_problems(page, nodes, lastmod, today))
+
+    has_faq_heading = any('frequently asked questions' in ' '.join(''.join(parts).casefold().split())
+                          for parts in page.h2s)
+    if has_faq_heading and not any(_types(node) & FAQ_TYPES for node, _ in nodes):
+        problems.append('<h2> contains "Frequently asked questions" but JSON-LD has no FAQPage node')
+    return problems
+
+
 def resolve(root, files, base_rel, url):
     """Return (target_rel or None, fragment) for an internal URL; ('EXTERNAL', None) otherwise."""
     if url.startswith(SKIP_SCHEMES):
@@ -182,8 +422,17 @@ def resolve(root, files, base_rel, url):
     return None, parts.fragment
 
 
-def main(argv):
-    root = Path(argv[1] if len(argv) > 1 else '.').resolve()
+def main(argv, today=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('site_root', nargs='?', default='.', help='site output directory')
+    parser.add_argument('--strict-seo', action='store_true', help='compatibility flag (SEO and accessibility checks always run)')
+    baseline = parser.add_mutually_exclusive_group()
+    baseline.add_argument('--baseline-ref', help='git ref whose sitemap.xml no <lastmod> may move backwards from')
+    baseline.add_argument('--baseline-sitemap', help='baseline sitemap.xml file (same rule as --baseline-ref)')
+    args = parser.parse_args(argv[1:])
+    if any(v is not None and not v.strip() for v in (args.baseline_ref, args.baseline_sitemap)):
+        parser.error('baseline reference or path must not be empty')
+    root = Path(args.site_root).resolve()
     fails = []
     files = {}
     for p in root.rglob('*'):
@@ -207,7 +456,7 @@ def main(argv):
     pages = {}
     for rel in sorted(r for r in files if r.endswith('.html')):
         text = files[rel].read_text(encoding='utf-8')
-        pg = Page()
+        pg = StrictPage()
         try:
             pg.feed(text)
             pg.close()
@@ -255,7 +504,8 @@ def main(argv):
 
     # 3. sitemap / llms / robots
     sm = files.get('sitemap.xml')
-    locs = re.findall(r'<loc>([^<]+)</loc>', sm.read_text(encoding='utf-8')) if sm else []
+    sitemap = sm.read_text(encoding='utf-8') if sm else ''
+    locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
     if not locs:
         fails.append('sitemap.xml: missing or empty')
     in_sitemap = set()
@@ -290,9 +540,33 @@ def main(argv):
     if not rb or f'Sitemap: {SITE}/sitemap.xml' not in rb.read_text(encoding='utf-8'):
         fails.append('robots.txt: missing or no Sitemap line')
 
-    # 7. structured data: Dataset nodes (any depth) carry description/license/creator
-    for rel, (_, text) in pages.items():
-        for problem in dataset_problems(text):
+    lastmods = {}
+    if sitemap:
+        try:
+            sitemap_root = ElementTree.fromstring(sitemap)
+        except ElementTree.ParseError as e:
+            fails.append(f'sitemap.xml: invalid XML ({e})')
+        else:
+            for entry in sitemap_root.findall('{*}url'):
+                loc = entry.findtext('{*}loc', '').strip()
+                target, _ = resolve(root, files, 'index.html', loc)
+                lastmod = entry.findtext('{*}lastmod', '').strip()
+                if loc and target in indexable:
+                    lastmods[target] = lastmod
+            if args.baseline_ref or args.baseline_sitemap:
+                try:
+                    base = sitemap_lastmods(read_baseline(root, args.baseline_ref, args.baseline_sitemap))
+                except ElementTree.ParseError as e:
+                    fails.append(f'baseline sitemap.xml: invalid XML ({e})')
+                else:
+                    fails.extend(regression_problems(sitemap_lastmods(sitemap), base))
+
+    # 7. structured data and per-page SEO and accessibility checks
+    for rel, (pg, _) in pages.items():
+        nodes, problems = _read_json_ld(''.join(parts) for parts in pg.json_ld)
+        problems.extend(_dataset_fields_problems(nodes))
+        problems.extend(strict_seo_problems(pg, nodes, rel in indexable, lastmods.get(rel), today))
+        for problem in problems:
             fails.append(f'{rel}: {problem}')
 
     # 8. licence attribution

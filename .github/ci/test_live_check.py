@@ -103,6 +103,16 @@ class LocalServer(unittest.TestCase):
         self.assertTrue(ok, line)
         self.assertIn(hashlib.sha256(SITEMAP).hexdigest()[:8], line)
 
+    def test_sitemap_match_with_different_line_endings(self):
+        crlf = SITEMAP.replace(b'\n', b'\r\n')
+        for local, live in ((crlf, SITEMAP), (SITEMAP, crlf)):
+            with self.subTest(local=local, live=live):
+                (Path(self.tmp.name) / 'sitemap.xml').write_bytes(local)
+                Handler.routes['/sitemap.xml'] = (200, live, None)
+                ok, line = live_check.check_sitemap(self.base, self.tmp.name, sleep=0)
+                self.assertTrue(ok, line)
+                self.assertIn(hashlib.sha256(SITEMAP).hexdigest()[:8], line)
+
     def test_sitemap_mismatch(self):
         Handler.routes['/sitemap.xml'] = (200, SITEMAP + b'<!-- stale -->', None)
         ok, line = live_check.check_sitemap(self.base, self.tmp.name, sleep=0)
